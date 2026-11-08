@@ -12,7 +12,7 @@
   },
   "scripts": {
     "check:node": "node scripts/check-node-version.mjs",
-    "check": "node --check src/preview-model.mjs && node --check src/system-fonts.mjs && node --check src/index.mjs",
+    "check": "node --check src/preview-model.mjs && node --check src/system-fonts.mjs && node --check src/index.mjs && node --check src/native-system-fonts.mjs",
     "test": "node --test",
     "verify": "npm run check:node && npm run check && npm test",
     "native:test:macos": "swift test --package-path native/macos-font-discovery",
