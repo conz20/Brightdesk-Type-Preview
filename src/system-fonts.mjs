@@ -14,9 +14,9 @@ function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function assertOnlyKeys(value, allowed, label) {
+function assertOnlyKeys(value, allowed, label, fieldKind = 'metadata') {
   for (const key of Object.keys(value)) {
-    if (!allowed.includes(key)) fail(`${label} contains unsupported ${label.includes('face') ? 'face' : 'metadata'} field: ${key}.`);
+    if (!allowed.includes(key)) fail(`${label} contains unsupported ${fieldKind} field: ${key}.`);
   }
 }
 
@@ -42,7 +42,7 @@ function normalizeAxes(axes, weight, label) {
   return axes.map((axis, index) => {
     const axisLabel = `${label}.axes[${index}]`;
     if (!isRecord(axis)) fail(`${axisLabel} must be an object.`);
-    assertOnlyKeys(axis, ['tag', 'min', 'default', 'max'], axisLabel);
+    assertOnlyKeys(axis, ['tag', 'min', 'default', 'max'], axisLabel, 'axis');
     if (typeof axis.tag !== 'string' || !AXIS_TAG.test(axis.tag)) fail(`${axisLabel}.tag must be a four-character OpenType axis tag.`);
     if (seen.has(axis.tag)) fail(`${label}.axes contains a duplicate axis tag.`);
     seen.add(axis.tag);
@@ -58,7 +58,7 @@ function normalizeFace(face, familyLabel, index) {
   const label = `${familyLabel}.faces[${index}]`;
   if (!isRecord(face)) fail(`${label} must be an object.`);
   const allowed = ['faceName', 'postScriptName', 'style', 'weight', 'italic', 'oblique', 'axes', 'scripts', 'languages'];
-  assertOnlyKeys(face, allowed, label);
+  assertOnlyKeys(face, allowed, label, 'face');
   const faceName = requireText(face.faceName, `${label}.faceName`);
   if (face.postScriptName !== undefined) requireText(face.postScriptName, `${label}.postScriptName`);
   if (!VALID_STYLES.has(face.style) || !Number.isInteger(face.weight) || face.weight < 1 || face.weight > 1000 || typeof face.italic !== 'boolean' || typeof face.oblique !== 'boolean') {
@@ -90,7 +90,7 @@ function normalizeFace(face, familyLabel, index) {
  */
 export function normalizeSystemFontCollection(input) {
   if (!isRecord(input)) fail('system font collection must be an object.');
-  assertOnlyKeys(input, ['platform', 'provider', 'families'], 'system collection');
+  assertOnlyKeys(input, ['platform', 'provider', 'families'], 'system collection', 'system collection');
   const expectedProvider = PROVIDERS.get(input.platform);
   if (!expectedProvider) fail('unsupported system font platform; expected windows, macos or linux.');
   if (typeof input.provider !== 'string' || ![...PROVIDERS.values()].includes(input.provider)) fail('unsupported system font provider.');
@@ -100,7 +100,7 @@ export function normalizeSystemFontCollection(input) {
   const families = input.families.map((family, familyIndex) => {
     const label = `families[${familyIndex}]`;
     if (!isRecord(family)) fail(`${label} must be an object.`);
-    assertOnlyKeys(family, ['familyName', 'faces'], label);
+    assertOnlyKeys(family, ['familyName', 'faces'], label, 'family');
     const familyName = requireText(family.familyName, `${label}.familyName`);
     if (!Array.isArray(family.faces) || family.faces.length === 0) fail(`${label}.faces must contain at least one installed face.`);
     return {
