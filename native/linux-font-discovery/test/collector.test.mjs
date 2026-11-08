@@ -15,7 +15,13 @@ test('enumerates installed Linux fonts through Fontconfig and emits the shared c
     maxBuffer: 16 * 1024 * 1024
   });
   const payload = JSON.parse(stdout);
-  const normalized = normalizeSystemFontCollection(payload);
+  assert.deepEqual(Object.keys(payload).sort(), ['families', 'platform', 'provider', 'source']);
+  assert.equal(payload.source, 'system');
+  const normalized = normalizeSystemFontCollection({
+    platform: payload.platform,
+    provider: payload.provider,
+    families: payload.families
+  });
 
   assert.equal(normalized.platform, 'linux');
   assert.equal(normalized.provider, 'linux-fontconfig');
