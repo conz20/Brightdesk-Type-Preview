@@ -35,6 +35,22 @@ The last command writes one JSON object to standard output. Diagnostics go to st
 
 No path, URL, font binary or SHA-256 field is emitted.
 
+## Calling the helper from Brightdesk
+
+The JavaScript bridge is exported as `createMacOSCoreTextAdapter` from the Type Preview package. Supply the absolute path to the packaged helper and the absolute trusted resource directory containing it, then pass the adapter to `discoverSystemFonts`. The bridge resolves both paths, verifies the helper is an executable file beneath the trusted directory, launches it with `execFile` (no shell and no arguments), applies a 15-second timeout and a 16 MiB output limit, and validates the exact JSON envelope before normalisation. Do not point it at a user-selected or downloaded executable.
+
+Example:
+
+```js
+const adapter = createMacOSCoreTextAdapter({
+  executablePath: bundledHelperPath,
+  trustedResourceRoot: bundledNativeRoot
+});
+const fonts = await discoverSystemFonts(adapter);
+```
+
+The product packaging step still needs to build and place this helper into the trusted application resources directory. The Swift package build command does not yet modify the Suite or product packaging pipelines.
+
 ## Platform and verification boundary
 
 This package implements only the macOS Core Text provider. Windows DirectWrite and Linux Fontconfig collectors remain separate implementation tasks.
