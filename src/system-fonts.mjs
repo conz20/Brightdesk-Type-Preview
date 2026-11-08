@@ -117,6 +117,26 @@ export function normalizeSystemFontCollection(input) {
   };
 }
 
+/** Run one supplied local native adapter and normalize its installed-font result. */
+export async function discoverSystemFonts(adapter) {
+  if (!isRecord(adapter)) fail('system font adapter must be an object.');
+  assertOnlyKeys(adapter, ['platform', 'provider', 'enumerate'], 'system font adapter', 'adapter');
+  const expectedProvider = PROVIDERS.get(adapter.platform);
+  if (!expectedProvider) fail('unsupported system font platform; expected windows, macos or linux.');
+  if (typeof adapter.provider !== 'string' || ![...PROVIDERS.values()].includes(adapter.provider)) fail('unsupported system font provider.');
+  if (adapter.provider !== expectedProvider) fail(`provider must match platform ${adapter.platform} (${expectedProvider}).`);
+  if (typeof adapter.enumerate !== 'function') fail('system font adapter enumerate must be a function.');
+
+  const output = await adapter.enumerate();
+  if (!isRecord(output)) fail('system font adapter result must be an object.');
+  assertOnlyKeys(output, ['families'], 'system font adapter result', 'adapter result');
+  return normalizeSystemFontCollection({
+    platform: adapter.platform,
+    provider: adapter.provider,
+    families: output.families
+  });
+}
+
 /** Return every installed family record matching a query, preserving OS names and duplicates. */
 export function findSystemFontFamilies(collection, familyName) {
   if (!isRecord(collection) || collection.source !== 'system' || !Array.isArray(collection.families)) {
