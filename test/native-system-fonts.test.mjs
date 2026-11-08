@@ -196,7 +196,7 @@ test('rejects Windows helper paths outside the trusted resource directory', () =
   }), /inside.*trusted/i);
 });
 
-test('does not attempt to launch the Windows collector on a non-Windows host', async () => {
+test('does not attempt to launch the Windows collector on a non-Windows host', { skip: process.platform === 'win32' }, async () => {
   const adapter = createWindowsDirectWriteAdapter({
     executablePath: '/opt/brightdesk/resources/native/brightdesk-directwrite-discovery.exe',
     trustedResourceRoot: '/opt/brightdesk/resources'
