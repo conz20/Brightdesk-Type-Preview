@@ -2,7 +2,7 @@
 
 Shared, local-first typography preview contracts and font-face resolution for the ten Brightdesk products.
 
-> **Status:** Executable font-face resolution, preview-model validation, system-font metadata normalisation and a common local-adapter entry point are on a review branch. Native OS collectors, product UI integration, on-screen runtime rendering and cross-platform visual verification are not yet complete.
+> **Status:** Executable font-face resolution, preview-model validation and system-font adapter contracts are on a review branch. A macOS Core Text collector has now been added as a native Swift package, but its macOS build/test is pending. Windows DirectWrite and Linux Fontconfig collectors, product UI integration and visual verification remain outstanding.
 
 ## Current implementation
 
@@ -12,10 +12,11 @@ Shared, local-first typography preview contracts and font-face resolution for th
 - Validate requested axes, specimen length and preview size before handing a renderer-neutral model to an Electron product.
 - Escape family names before placing them in a CSS font-family string.
 - Run a supplied local DirectWrite, CoreText or Fontconfig adapter through one validated discovery entry point.
+- Include a native macOS Core Text command that enumerates available session fonts, excludes process-only font registrations, and emits the shared JSON contract.
 - Normalise family and face metadata returned by local platform adapters.
 - Preserve duplicate installed family records and exact OS-reported names.
 - Keep operating-system fonts separate from Brightdesk-bundled fonts; reject file paths, checksums and URLs in system-font records.
-- Use the existing local Electron renderer for live text previews; no generated-image service or native dependency is introduced by this repository.
+- Use the existing local Electron renderer for live text previews. The macOS collector links only Apple Core Text/Core Foundation frameworks; no third-party font SDK or hosted service is introduced.
 
 ## Permanent customer requirements
 
@@ -44,7 +45,7 @@ Every consumed bundled font file must include face-level style, numeric weight, 
 
 Microsoft Windows and Office font families must be supported when present locally, but their font binaries must not be copied into Brightdesk or fetched from Office cloud fonts. The runtime must remain offline.
 
-The executable system-font API exports `discoverSystemFonts`, `normalizeSystemFontCollection` and `findSystemFontFamilies`. The discovery entry point invokes a supplied local native adapter; the normaliser validates and labels the returned records, and lookup preserves duplicate family records and exact OS names. The actual DirectWrite, CoreText and Fontconfig collector implementations are still outstanding, so live operating-system enumeration is not yet available. See [docs/system-font-discovery.md](docs/system-font-discovery.md).
+The executable system-font API exports `discoverSystemFonts`, `normalizeSystemFontCollection` and `findSystemFontFamilies`. The discovery entry point invokes a supplied local native adapter; the normaliser validates and labels the returned records, and lookup preserves duplicate family records and exact OS names. The macOS Core Text command is present under [native/macos-font-discovery](native/macos-font-discovery/README.md), but it still needs a real macOS build/test. Windows DirectWrite and Linux Fontconfig collectors remain outstanding. See [docs/system-font-discovery.md](docs/system-font-discovery.md).
 
 ## API
 
@@ -88,8 +89,8 @@ The bundled-font API validates metadata and returns a renderer-neutral model; it
 
 ## Toolchain and verification
 
-Use Node.js **24.22.2**. Run `npm run verify` for the exact runtime check, syntax validation and tests. No third-party dependencies are required. No font files are included or redistributed by this repository.
+Use Node.js **24.22.2**. Run `npm run verify` for the exact runtime check, syntax validation and JavaScript tests. On macOS, run `npm run native:test:macos` and `npm run native:build:macos` for the Core Text collector. No third-party package dependencies or font files are included or redistributed by this repository.
 
 ## Current implementation limits
 
-The adapter orchestration, normalisation and lookup have focused unit tests, but no real DirectWrite, CoreText or Fontconfig collector is included yet. The current tests do not prove browser rendering, visual fidelity, complex-script shaping, missing-glyph behaviour, accessibility or Windows/macOS/Linux parity. A native provider must be implemented and exercised on each supported OS before Type Preview can claim to enumerate installed fonts. One product must then consume the API behind a narrow adapter and pass contract/runtime tests before expanding to the other nine.
+The adapter orchestration, normalisation and lookup have focused JavaScript unit tests. A macOS Core Text collector and Swift unit tests are now included, but have not yet been run on macOS. Windows DirectWrite and Linux Fontconfig collectors are not implemented. The current tests do not prove browser rendering, visual fidelity, complex-script shaping, missing-glyph behaviour, accessibility or Windows/macOS/Linux parity. Each native provider must be built and exercised on its supported OS before Type Preview can claim cross-platform enumeration of installed fonts. One product must then consume the API behind a narrow adapter and pass contract/runtime tests before expanding to the other nine.
