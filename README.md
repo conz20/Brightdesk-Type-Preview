@@ -45,12 +45,13 @@ Every consumed bundled font file must include face-level style, numeric weight, 
 
 Microsoft Windows and Office font families must be supported when present locally, but their font binaries must not be copied into Brightdesk or fetched from Office cloud fonts. The runtime must remain offline.
 
-The executable system-font API exports `discoverSystemFonts`, `normalizeSystemFontCollection` and `findSystemFontFamilies`. The discovery entry point invokes a supplied local native adapter; the normaliser validates and labels the returned records, and lookup preserves duplicate family records and exact OS names. The macOS Core Text command is present under [native/macos-font-discovery](native/macos-font-discovery/README.md), but it still needs a real macOS build/test. Windows DirectWrite and Linux Fontconfig collectors remain outstanding. See [docs/system-font-discovery.md](docs/system-font-discovery.md).
+The executable system-font API exports `discoverSystemFonts`, `normalizeSystemFontCollection` and `findSystemFontFamilies`. The macOS bridge also exports `createMacOSCoreTextAdapter`, which executes the packaged helper only from an explicitly trusted resources directory. The normaliser validates returned records, and lookup preserves duplicate family records and exact OS names. The Core Text source is present under [native/macos-font-discovery](native/macos-font-discovery/README.md), but it still needs a real macOS build/test and product packaging. Windows DirectWrite and Linux Fontconfig collectors remain outstanding. See [docs/system-font-discovery.md](docs/system-font-discovery.md).
 
 ## API
 
 ```js
 import {
+  createMacOSCoreTextAdapter,
   createPreviewModel,
   discoverSystemFonts,
   findSystemFontFamilies,
@@ -73,16 +74,13 @@ const preview = createPreviewModel({
   axes: { wdth: 95 }
 });
 
-// The supplied adapter must use the platform's local font API.
-const systemFonts = await discoverSystemFonts({
-  platform: 'windows',
-  provider: 'windows-directwrite',
-  async enumerate() {
-    return { families: nativeFontFamilies };
-  }
+// These absolute paths come from the product's trusted app-resource layout.
+const macAdapter = createMacOSCoreTextAdapter({
+  executablePath: bundledHelperPath,
+  trustedResourceRoot: bundledNativeRoot
 });
-
-const segoeFaces = findSystemFontFamilies(systemFonts, 'Segoe UI');
+const systemFonts = await discoverSystemFonts(macAdapter);
+const aptosFaces = findSystemFontFamilies(systemFonts, 'Aptos');
 ```
 
 The bundled-font API validates metadata and returns a renderer-neutral model; it does not load or parse font binaries. The system-font API invokes only the supplied adapter, validates its returned metadata, and does not itself open font files, install fonts or make network requests. Native adapter implementations must use the OS font APIs and remain local/offline.
