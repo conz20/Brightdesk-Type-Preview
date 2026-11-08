@@ -1,6 +1,6 @@
 # Local system-font discovery and Microsoft compatibility
 
-**Status:** The adapter orchestration and metadata normalisation are implemented. A native macOS Core Text collector is now included, but the macOS build and tests have not yet been run. Windows DirectWrite, live product rendering and full variable-axis metadata on Linux remain outstanding.
+**Status:** The adapter orchestration and metadata normalisation are implemented. Native collectors for macOS Core Text, Linux Fontconfig and Windows DirectWrite are now included. The Linux prototype has passed local compile/contract checks; the exact-branch Linux run, macOS build/test and Windows SDK build/test remain pending. Product integration and live rendering remain outstanding.
 
 ## Goal
 
@@ -72,9 +72,17 @@ Core Text's normalized weight trait is converted to an approximate CSS weight on
 
 Run `npm run native:test:macos` and `npm run native:build:macos` on macOS. These commands are now available, but no successful macOS build/test is claimed yet. The helper is not yet added to the Suite or ten product packaging pipelines.
 
-### Windows — next collector
+### Windows — DirectWrite source added; Windows build pending
 
-Use the DirectWrite system font collection from `IDWriteFactory::GetSystemFontCollection`, then enumerate families, localized names and physical faces. Keep the DirectWrite provider local and read-only. See [Microsoft's DirectWrite font enumeration guidance](https://learn.microsoft.com/en-us/windows/win32/directwrite/introducing-directwrite).
+The native C++ helper is in [native/windows-font-discovery](../native/windows-font-discovery/README.md). It uses `IDWriteFactory::GetSystemFontCollection`, enumerates the returned system families and faces, selects family names for the current Windows user locale (then en-US, then the first available locale), and returns full/PostScript face names, weight and style.
+
+The collector queries `IDWriteFont3::GetLocality` and includes a face only when DirectWrite reports `DWRITE_LOCALITY_LOCAL`. Downloadable or partially local fonts are excluded. It does not use a font-download queue, request file fragments or fetch Office cloud fonts. This filter is important because a system font collection can describe fonts whose files are not fully local; DirectWrite documents that fully local files always report LOCAL, while downloadable files may report other locality states. <Cite refs={["turn696574search0","turn696574search1"]} />
+
+For variable faces, the helper queries `IDWriteFontFace5` and its `IDWriteFontResource`, reading `DWRITE_FONT_AXIS_RANGE`, default axis values and variable-axis attributes. It keeps actual four-character tags/ranges and uses the exact default for `wght`. A `wght` default that cannot be represented by Brightdesk's integer weight contract is rejected rather than rounded. DirectWrite's variable-axis structures and interfaces are available from Windows 10 Build 16299 (version 1709); older systems can still return static face metadata only where the locality interface exists. <Cite refs={["turn696574search2","turn696574search4","turn696574search7","turn893885search0","turn893885search3"]} />
+
+The JavaScript bridge is exported as `createWindowsDirectWriteAdapter`. It requires an executable file beneath the explicitly trusted resources directory, launches without a shell or arguments, restricts the inherited environment and bounds runtime/output. Build and test on Windows with `npm run native:test:windows`; this command uses CMake and Visual Studio. The source is present, but no Windows SDK build or run has been performed yet.
+
+See [Microsoft's DirectWrite font enumeration guidance](https://learn.microsoft.com/en-us/windows/win32/directwrite/introducing-directwrite).
 
 ### Linux — Fontconfig source added; exact-branch test pending
 
@@ -126,7 +134,7 @@ Therefore:
 
 ## Acceptance tests
 
-The 11 JavaScript system-font tests cover provider/platform pairing, Microsoft-family record shape, duplicate family preservation, case-insensitive lookup, rejection of binary paths/checksums/URLs, style and weight validation, variable axes, adapter invocation, mismatch rejection and unexpected adapter output. Together with the 13 face-resolution tests, the recorded isolated local harness contained 24 passing tests. Seven targeted Core Text bridge tests passed in a local Node.js 22.16.0 harness. Four platform-neutral Swift tests passed in a Linux source-mirror run; the Core Text-specific enumeration test is compiled out on Linux. Three Linux collector integration tests passed against a local source prototype. The exact final Linux branch revision and required Node.js 24.22.2 suite remain to be run. These results do not prove a successful macOS Core Text build. Full platform parity and product packaging are still outstanding.
+The 11 JavaScript system-font tests cover provider/platform pairing, Microsoft-family record shape, duplicate family preservation, case-insensitive lookup, rejection of binary paths/checksums/URLs, style and weight validation, variable axes, adapter invocation, mismatch rejection and unexpected adapter output. Together with the 13 face-resolution tests, the recorded isolated local harness contained 24 passing tests. Seven targeted Core Text bridge tests passed in a local Node.js 22.16.0 harness. Four platform-neutral Swift tests passed in a Linux source-mirror run; the Core Text-specific enumeration test is compiled out on Linux. Three Linux collector integration tests passed against a local source prototype. The exact final Linux branch revision and required Node.js 24.22.2 suite remain to be run. The DirectWrite C++ source and Windows adapter tests have been added, but no Windows SDK build or runtime test has been executed. These results do not prove a successful macOS Core Text build. Full platform parity and product packaging are still outstanding.
 
 Remaining platform acceptance tests:
 - Build and run the Core Text collector on macOS, then build and run the Fontconfig collector against the exact final branch head on Linux.
