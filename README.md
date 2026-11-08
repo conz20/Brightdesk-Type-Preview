@@ -2,16 +2,19 @@
 
 Shared, local-first typography preview contracts and font-face resolution for the ten Brightdesk products.
 
-> **Status:** First executable contract implementation on a review branch. Product UI integration, on-screen runtime rendering and cross-platform visual verification are not yet complete.
+> **Status:** Executable font-face resolution, preview-model validation and system-font metadata normalisation are on a review branch. Native OS collectors, product UI integration, on-screen runtime rendering and cross-platform visual verification are not yet complete.
 
-## First implementation milestone
+## Current implementation
 
 - Resolve the exact local font file from explicit per-file face metadata.
 - Select static faces by style and numeric weight, or variable faces through declared OpenType axis ranges.
 - Return explicit style/weight fallback warnings instead of silently guessing.
 - Validate requested axes, specimen length and preview size before handing a renderer-neutral model to an Electron product.
 - Escape family names before placing them in a CSS font-family string.
-- Use the existing local Electron renderer for live text previews; no generated-image service or native dependency is introduced.
+- Normalise family and face metadata returned by local DirectWrite, CoreText or Fontconfig adapters.
+- Preserve duplicate installed family records and exact OS-reported names.
+- Keep operating-system fonts separate from Brightdesk-bundled fonts; reject file paths, checksums and URLs in system-font records.
+- Use the existing local Electron renderer for live text previews; no generated-image service or native dependency is introduced by this repository.
 
 ## Permanent customer requirements
 
@@ -26,7 +29,7 @@ Shared, local-first typography preview contracts and font-face resolution for th
 | Repository | Owns |
 | --- | --- |
 | Brightdesk-Fonts | Approved font catalogue, font assets, source provenance and authoritative licence/integrity records |
-| **Brightdesk-Type-Preview** | Preview contracts, local font-face selection, preview model and preview-specific tests |
+| **Brightdesk-Type-Preview** | Preview contracts, local font-face selection, system-font metadata normalisation, preview model and preview-specific tests |
 | Brightdesk-Design-System | Shared preview controls and typography UI components |
 | Brightdesk-Engine | Native primitives only after a measured need and separate review |
 | Ten product repositories | Product-specific placement and workflows; no competing preview generator |
@@ -34,16 +37,23 @@ Shared, local-first typography preview contracts and font-face resolution for th
 
 ## Font metadata contract
 
-Every consumed font file must include face-level style, numeric weight, italic/oblique flags and declared variable axes. Family-level style lists are not sufficient to select a real file. See [docs/font-face-metadata.md](docs/font-face-metadata.md). This is a consumer contract proposal pending adoption by Brightdesk-Fonts; the current Fonts PR schema does not yet expose those face fields.
+Every consumed bundled font file must include face-level style, numeric weight, italic/oblique flags and declared variable axes. Family-level style lists are not sufficient to select a real file. See [docs/font-face-metadata.md](docs/font-face-metadata.md). The matching Brightdesk-Fonts schema and verifier are present on its upstream draft PR branch; the cross-repository contract is not yet merged into either repository's `main` branch.
 
 ## Microsoft and locally installed fonts
 
-The current executable API resolves approved Brightdesk-bundled font records. Cross-platform discovery and preview of fonts already installed by Windows, macOS or Linux is a separate next milestone, specified in [docs/system-font-discovery.md](docs/system-font-discovery.md). Microsoft Windows and Office font families must be supported when present locally, but their font binaries must not be copied into Brightdesk or fetched from Office cloud fonts. The runtime must remain offline.
+Microsoft Windows and Office font families must be supported when present locally, but their font binaries must not be copied into Brightdesk or fetched from Office cloud fonts. The runtime must remain offline.
+
+The executable system-font metadata API exports `normalizeSystemFontCollection` and `findSystemFontFamilies`. It validates and queries records supplied by a local platform adapter while preserving exact family and face names. It does **not** yet call DirectWrite, CoreText or Fontconfig itself, so live operating-system enumeration is not yet available. See [docs/system-font-discovery.md](docs/system-font-discovery.md).
 
 ## API
 
 ```js
-import { createPreviewModel, resolveFontFace } from 'brightdesk-type-preview';
+import {
+  createPreviewModel,
+  findSystemFontFamilies,
+  normalizeSystemFontCollection,
+  resolveFontFace
+} from 'brightdesk-type-preview';
 
 const resolved = resolveFontFace(fontRecord, {
   style: 'normal',
@@ -59,9 +69,19 @@ const preview = createPreviewModel({
   weight: 650,
   axes: { wdth: 95 }
 });
+
+// Convert native adapter output into a system-font-only record.
+const systemFonts = normalizeSystemFontCollection({
+  platform: 'windows',
+  provider: 'windows-directwrite',
+  families: nativeFontFamilies
+});
+
+// Keep every record where the OS reported the requested family.
+const segoeFaces = findSystemFontFamilies(systemFonts, 'Segoe UI');
 ```
 
-The API validates metadata and returns a renderer-neutral model; it does not load or parse font binaries. The consuming product must resolve the returned local asset path through its trusted installed-font catalogue after Brightdesk-Fonts verification. Missing face metadata, unsupported axes, malformed axis ranges and out-of-range requests fail closed.
+The bundled-font API validates metadata and returns a renderer-neutral model; it does not load or parse font binaries. The consuming product must resolve the returned local asset path through its trusted installed-font catalogue after Brightdesk-Fonts verification. The system-font API only normalises adapter results; it does not enumerate the operating system, open font files, install fonts or make network requests.
 
 ## Toolchain and verification
 
@@ -69,4 +89,4 @@ Use Node.js **24.22.2**. Run `npm run verify` for the exact runtime check, synta
 
 ## Current implementation limits
 
-The resolver and preview-model contract have focused unit tests. They do not yet prove browser rendering, visual fidelity, complex-script shaping, missing-glyph behaviour, accessibility or Windows/macOS/Linux parity. One product must consume the API behind a narrow adapter and pass contract/runtime tests before expanding to the other nine.
+The normalisation module has focused unit tests, but no real DirectWrite, CoreText or Fontconfig collector is included yet. The current tests do not prove browser rendering, visual fidelity, complex-script shaping, missing-glyph behaviour, accessibility or Windows/macOS/Linux parity. A native provider must be implemented and exercised on each supported OS before Type Preview can claim to enumerate installed fonts. One product must then consume the API behind a narrow adapter and pass contract/runtime tests before expanding to the other nine.
