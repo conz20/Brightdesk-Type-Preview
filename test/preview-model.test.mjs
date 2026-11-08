@@ -87,3 +87,9 @@ test('rejects a variable face whose recorded weight differs from its wght defaul
   invalid.files[2].face.weight = 450;
   assert.throws(() => resolveFontFace(invalid), /must match the default wght axis/i);
 });
+
+test('rejects face identifiers outside the shared Brightdesk catalogue pattern', () => {
+  const invalid = structuredClone(font);
+  invalid.files[0].face.id = 'Regular Face';
+  assert.throws(() => resolveFontFace(invalid), /face.id must use lowercase kebab-case/i);
+});
