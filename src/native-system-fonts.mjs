@@ -16,7 +16,7 @@ function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-function assertContainedPath(rootPath, executablePath) {
+function assertContainedPath(rootPath, executablePath, label) {
   const relativePath = relative(rootPath, executablePath);
   if (
     relativePath.length === 0 ||
@@ -24,7 +24,7 @@ function assertContainedPath(rootPath, executablePath) {
     relativePath.startsWith(`..${sep}`) ||
     isAbsolute(relativePath)
   ) {
-    fail('the Core Text helper executable must be inside the trusted resource directory.');
+    fail(`the ${label} helper executable must be inside the trusted resource directory.`);
   }
 }
 
@@ -36,36 +36,53 @@ function assertExactKeys(value, expected, label) {
   }
 }
 
-/** Validate the fixed JSON envelope emitted by the native macOS helper. */
-export function parseMacOSCoreTextOutput(stdout) {
+function parseNativeOutput(stdout, { platform, provider, label }) {
   if (typeof stdout !== 'string' || stdout.trim().length === 0) {
-    fail('the Core Text helper returned empty output.');
+    fail(`the ${label} helper returned empty output.`);
   }
 
   let payload;
   try {
     payload = JSON.parse(stdout);
   } catch {
-    fail('the Core Text helper did not return valid JSON.');
+    fail(`the ${label} helper did not return valid JSON.`);
   }
 
-  if (!isRecord(payload)) fail('the Core Text helper result must be an object.');
+  if (!isRecord(payload)) fail('the native helper result must be an object.');
   assertExactKeys(payload, ['source', 'platform', 'provider', 'families'], 'native helper result');
   if (
     payload.source !== 'system' ||
-    payload.platform !== 'macos' ||
-    payload.provider !== 'macos-coretext'
+    payload.platform !== platform ||
+    payload.provider !== provider
   ) {
-    fail('the native helper result must identify system fonts from macOS CoreText.');
+    fail(`the native helper result must identify system fonts from ${label}.`);
   }
   if (!Array.isArray(payload.families)) {
-    fail('the Core Text helper result families field must be an array.');
+    fail(`the ${label} helper result families field must be an array.`);
   }
 
   return { families: payload.families };
 }
 
-async function resolveTrustedExecutable(rootPath, executablePath) {
+/** Validate the fixed JSON envelope emitted by the native macOS helper. */
+export function parseMacOSCoreTextOutput(stdout) {
+  return parseNativeOutput(stdout, {
+    platform: 'macos',
+    provider: 'macos-coretext',
+    label: 'macOS CoreText'
+  });
+}
+
+/** Validate the fixed JSON envelope emitted by the native Linux helper. */
+export function parseLinuxFontconfigOutput(stdout) {
+  return parseNativeOutput(stdout, {
+    platform: 'linux',
+    provider: 'linux-fontconfig',
+    label: 'Linux Fontconfig'
+  });
+}
+
+async function resolveTrustedExecutable(rootPath, executablePath, label) {
   let canonicalRoot;
   let canonicalExecutable;
   try {
@@ -74,10 +91,10 @@ async function resolveTrustedExecutable(rootPath, executablePath) {
       realpath(executablePath)
     ]);
   } catch {
-    fail('the Core Text helper or trusted resource directory does not exist.');
+    fail(`the ${label} helper or trusted resource directory does not exist.`);
   }
 
-  assertContainedPath(canonicalRoot, canonicalExecutable);
+  assertContainedPath(canonicalRoot, canonicalExecutable, label);
 
   let rootInfo;
   let executableInfo;
@@ -88,26 +105,28 @@ async function resolveTrustedExecutable(rootPath, executablePath) {
     ]);
     await access(canonicalExecutable, constants.X_OK);
   } catch {
-    fail('the Core Text helper must be an executable file inside the trusted resource directory.');
+    fail(`the ${label} helper must be an executable file inside the trusted resource directory.`);
   }
 
   if (!rootInfo.isDirectory() || !executableInfo.isFile()) {
-    fail('the trusted resource directory or Core Text helper has an invalid file type.');
+    fail(`the trusted resource directory or ${label} helper has an invalid file type.`);
   }
 
   return { canonicalRoot, canonicalExecutable };
 }
 
-/**
- * Create a macOS-only adapter for the packaged Core Text helper.
- *
- * Both paths must be absolute. The helper must resolve to a regular executable
- * beneath the trusted application resource directory. It is started without a
- * shell, arguments, environment overrides or a network dependency.
- */
-export function createMacOSCoreTextAdapter(options) {
-  if (!isRecord(options)) fail('Core Text adapter options must be an object.');
-  assertExactKeys(options, ['executablePath', 'trustedResourceRoot'], 'Core Text adapter options');
+function minimalHelperEnvironment() {
+  const environment = {};
+  for (const key of ['HOME', 'LANG', 'LC_ALL', 'TMPDIR']) {
+    if (typeof process.env[key] === 'string') environment[key] = process.env[key];
+  }
+  return environment;
+}
+
+function createTrustedSystemFontAdapter(options, config) {
+  const { label, platform, provider, hostPlatform } = config;
+  if (!isRecord(options)) fail(`${label} adapter options must be an object.`);
+  assertExactKeys(options, ['executablePath', 'trustedResourceRoot'], `${label} adapter options`);
 
   const { executablePath, trustedResourceRoot } = options;
   if (typeof executablePath !== 'string' || !isAbsolute(executablePath)) {
@@ -119,19 +138,20 @@ export function createMacOSCoreTextAdapter(options) {
 
   const rootPath = resolve(trustedResourceRoot);
   const requestedExecutable = resolve(executablePath);
-  assertContainedPath(rootPath, requestedExecutable);
+  assertContainedPath(rootPath, requestedExecutable, label);
 
   return {
-    platform: 'macos',
-    provider: 'macos-coretext',
+    platform,
+    provider,
     async enumerate() {
-      if (process.platform !== 'darwin') {
-        fail('the Core Text helper can only run on macOS.');
+      if (process.platform !== hostPlatform) {
+        fail(`the ${label} helper can only run on ${hostPlatform === 'darwin' ? 'macOS' : 'Linux'}.`);
       }
 
       const { canonicalRoot, canonicalExecutable } = await resolveTrustedExecutable(
         rootPath,
-        requestedExecutable
+        requestedExecutable,
+        label
       );
 
       let result;
@@ -142,16 +162,45 @@ export function createMacOSCoreTextAdapter(options) {
           timeout: HELPER_TIMEOUT_MS,
           maxBuffer: MAX_OUTPUT_BYTES,
           shell: false,
-          windowsHide: true
+          windowsHide: true,
+          env: minimalHelperEnvironment()
         });
       } catch (error) {
         const detail = error && typeof error.message === 'string'
           ? error.message
           : 'unknown execution error';
-        throw new Error(`Type Preview: Core Text helper failed: ${detail}`);
+        throw new Error(`Type Preview: ${label} helper failed: ${detail}`);
       }
 
-      return parseMacOSCoreTextOutput(result.stdout);
+      return config.parse(result.stdout);
     }
   };
+}
+
+/**
+ * Create a macOS-only adapter for the packaged Core Text helper.
+ * The executable must be a real file below the trusted app-resource directory.
+ */
+export function createMacOSCoreTextAdapter(options) {
+  return createTrustedSystemFontAdapter(options, {
+    label: 'Core Text',
+    platform: 'macos',
+    provider: 'macos-coretext',
+    hostPlatform: 'darwin',
+    parse: parseMacOSCoreTextOutput
+  });
+}
+
+/**
+ * Create a Linux-only adapter for the packaged Fontconfig helper.
+ * The executable must be a real file below the trusted app-resource directory.
+ */
+export function createLinuxFontconfigAdapter(options) {
+  return createTrustedSystemFontAdapter(options, {
+    label: 'Fontconfig',
+    platform: 'linux',
+    provider: 'linux-fontconfig',
+    hostPlatform: 'linux',
+    parse: parseLinuxFontconfigOutput
+  });
 }
