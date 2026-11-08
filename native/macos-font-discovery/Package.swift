@@ -15,10 +15,5 @@ let package = Package(
             dependencies: ["BrightdeskFontDiscoveryCore"],
             path: "Sources/BrightdeskFontDiscovery"
         ),
-        .testTarget(
-            name: "BrightdeskFontDiscoveryTests",
-            dependencies: ["BrightdeskFontDiscoveryCore"],
-            path: "Tests/BrightdeskFontDiscoveryTests"
-        )
     ]
 )

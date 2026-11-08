@@ -17,13 +17,15 @@ The collector does not open or copy font files, calculate checksums, install fon
 
 Requires Swift 5.9 or newer and macOS 10.15 or newer.
 
-From this directory:
+From the Type Preview repository root, run:
 
 ```sh
-swift test
-swift build -c release --product brightdesk-font-discovery
-.build/release/brightdesk-font-discovery
+npm run native:build:macos
+npm run native:test:macos
+native/macos-font-discovery/.build/release/brightdesk-font-discovery
 ```
+
+The build uses Swift Package Manager. The test command runs the compiled Core Text collector and validates its live JSON output with Node.js; it does not require XCTest or a full Xcode installation. Run the build first so the native executable exists.
 
 The last command writes one JSON object to standard output. Diagnostics go to standard error. The resulting object uses:
 
@@ -55,7 +57,7 @@ The product packaging step still needs to build and place this helper into the t
 
 This package implements only the macOS Core Text provider. Windows DirectWrite and Linux Fontconfig collectors remain separate implementation tasks.
 
-The Swift source and unit tests have been added to the Type Preview draft branch, but no macOS build or test pass is claimed yet. The connected private macOS runner was previously observed offline, and this development container is Linux; the actual Core Text target must be built and tested on macOS before it is considered verified.
+The native collector is built with Swift Package Manager. Its macOS acceptance test executes the built helper on a real Mac and validates the returned Core Text collection using Node.js, avoiding a dependency on XCTest being present in the selected developer toolchain. The actual Core Text target must still be built and tested on macOS before it is considered verified.
 
 ## Apple API references
 
