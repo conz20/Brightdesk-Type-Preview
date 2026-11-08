@@ -30,6 +30,7 @@ constexpr UINT32 kMaximumFamilies = 10000;
 constexpr UINT32 kMaximumFonts = 100000;
 constexpr UINT32 kMaximumAxesPerFont = 128;
 constexpr size_t kMaximumJsonBytes = 12 * 1024 * 1024;
+constexpr UINT32 kMaximumFontNameCharacters = 1024;
 
 struct Axis {
     std::string tag;
@@ -124,7 +125,7 @@ std::wstring localized_text(IDWriteLocalizedStrings* strings) {
 
     UINT32 length = 0;
     HRESULT result = strings->GetStringLength(index, &length);
-    if (FAILED(result) || length > 65535) return {};
+    if (FAILED(result) || length > kMaximumFontNameCharacters) return {};
 
     std::wstring value(static_cast<size_t>(length) + 1, L'\0');
     result = strings->GetString(index, value.data(), length + 1);
@@ -408,6 +409,14 @@ void json_string(std::ostream& output, const std::string& value) {
     output.put('"');
 }
 
+void ensure_json_size(const std::ostringstream& output) {
+    const std::streamoff position = static_cast<std::streamoff>(output.tellp());
+    if (position < 0 ||
+        static_cast<uint64_t>(position) > kMaximumJsonBytes) {
+        throw std::runtime_error("DirectWrite JSON output exceeded the safety limit.");
+    }
+}
+
 std::string to_json(const std::vector<Family>& families) {
     std::ostringstream output;
     output << "{\"source\":\"system\",\"platform\":\"windows\","
@@ -450,19 +459,11 @@ std::string to_json(const std::vector<Family>& families) {
             output << "]}";
         }
         output << "]}";
-        const std::streamoff position = static_cast<std::streamoff>(output.tellp());
-        if (position < 0 ||
-            static_cast<uint64_t>(position) > kMaximumJsonBytes) {
-            throw std::runtime_error("DirectWrite JSON output exceeded the safety limit.");
-        }
+        ensure_json_size(output);
     }
 
     output << "]}\n";
-    const std::streamoff position = static_cast<std::streamoff>(output.tellp());
-    if (position < 0 ||
-        static_cast<uint64_t>(position) > kMaximumJsonBytes) {
-        throw std::runtime_error("DirectWrite JSON output exceeded the safety limit.");
-    }
+    ensure_json_size(output);
     return output.str();
 }
 
