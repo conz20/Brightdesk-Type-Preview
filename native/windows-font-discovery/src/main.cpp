@@ -324,6 +324,7 @@ std::vector<Family> enumerate_system_fonts() {
 
     std::map<std::string, std::vector<Face>> grouped;
     UINT32 totalFonts = 0;
+    size_t collectedNameBytes = 0;
 
     for (UINT32 familyIndex = 0; familyIndex < familyCount; ++familyIndex) {
         ComPtr<IDWriteFontFamily> family;
@@ -357,6 +358,15 @@ std::vector<Family> enumerate_system_fonts() {
             if (font3->GetLocality() != DWRITE_LOCALITY_LOCAL) continue;
 
             Face face = make_face(font.Get());
+            const bool newFamily = grouped.find(familyName) == grouped.end();
+            const size_t additionalNameBytes =
+                face.faceName.size() +
+                face.postScriptName.size() +
+                (newFamily ? familyName.size() : 0);
+            if (additionalNameBytes > kMaximumJsonBytes - collectedNameBytes) {
+                throw std::runtime_error("DirectWrite font-name data exceeded the safety limit.");
+            }
+            collectedNameBytes += additionalNameBytes;
             grouped[familyName].push_back(std::move(face));
         }
     }
