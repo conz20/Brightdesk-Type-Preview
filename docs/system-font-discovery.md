@@ -1,6 +1,6 @@
 # Local system-font discovery and Microsoft compatibility
 
-**Status:** The system-font metadata normalisation and lookup layer is implemented on this review branch. Native OS collectors and live product rendering remain outstanding. Type Preview does not yet enumerate installed fonts by itself.
+**Status:** The adapter orchestration, system-font metadata normalisation and lookup layer are implemented on this review branch. Native OS collectors and live product rendering remain outstanding. Type Preview does not yet enumerate installed fonts by itself.
 
 ## Goal
 
@@ -17,9 +17,17 @@ Type Preview must keep these sources separate:
 
 The normalised output has a top-level `source: "system"` field, the platform and provider names, and a `families` array. Each family preserves its original family name and each face preserves the exact face/PostScript name, style, weight, flags, axes and any returned script/language metadata.
 
-## Implemented metadata API
+## Implemented adapter and metadata API
 
-`normalizeSystemFontCollection(input)` accepts the output of a local native adapter. The input shape is:
+`discoverSystemFonts(adapter)` is the common entry point. It accepts a local adapter object containing:
+
+- `platform`: exactly `windows`, `macos` or `linux`.
+- `provider`: the matching provider ID — `windows-directwrite`, `macos-coretext` or `linux-fontconfig`.
+- `enumerate()`: an asynchronous function that returns an object containing only `families`.
+
+The supplied adapter is responsible for using the real local operating-system API. Type Preview verifies the platform/provider pairing, invokes the adapter, rejects unexpected adapter-output fields, and normalises the returned family records. The adapter itself must not use network services, Microsoft 365, font marketplaces, remote catalogues or third-party font APIs.
+
+`normalizeSystemFontCollection(input)` can also be used directly with adapter output. The input shape is:
 
 ```json
 {
@@ -48,11 +56,11 @@ The normalised output has a top-level `source: "system"` field, the platform and
 }
 ```
 
-The returned collection adds `source: "system"`. The API verifies that the provider matches its platform, validates style/weight/axis metadata, preserves duplicate family records rather than merging them, and rejects unrecognised fields. In particular, system-font records cannot contain Brightdesk asset paths, checksums or URLs.
+The returned collection adds `source: "system"`. The API validates style/weight/axis metadata, preserves duplicate family records rather than merging them, and rejects unrecognised fields. In particular, system-font records cannot contain Brightdesk asset paths, checksums or URLs.
 
 `findSystemFontFamilies(collection, familyName)` returns every installed family record matching a case-insensitive name query. It keeps the original OS-reported spelling and returns duplicate records separately.
 
-The metadata API does not scan the OS, open font files, install fonts or make network requests. It is the shared contract that the native platform collectors must feed.
+The metadata API does not scan the OS, open font files, install fonts or make network requests by itself. It is the shared contract that the native platform collectors must feed.
 
 ## Platform discovery
 
@@ -102,7 +110,7 @@ Therefore:
 
 ## Acceptance tests
 
-The new eight-test unit suite covers the provider/platform mapping, Microsoft-family record shape, duplicate family preservation, case-insensitive lookup, rejection of binary paths/checksums/URLs, style and weight validation, variable axes and duplicate axis tags. These are metadata contract tests, not proof that the OS collectors exist.
+The 11 system-font unit tests cover provider/platform pairing, Microsoft-family record shape, duplicate family preservation, case-insensitive lookup, rejection of binary paths/checksums/URLs, style and weight validation, variable axes, adapter invocation, mismatch rejection and unexpected adapter output. Together with the 13 existing face-resolution tests, the isolated local harness contains 24 passing tests. This is metadata/API evidence, not proof that any OS collector exists.
 
 Remaining platform acceptance tests:
 - Discover installed system fonts on Windows, macOS and Linux without network access.
