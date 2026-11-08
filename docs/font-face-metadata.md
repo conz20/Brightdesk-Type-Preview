@@ -33,7 +33,7 @@ Type Preview must select a concrete font file, not infer a face from a family-le
 
 ## Field rules
 
-- `face.id`: stable, unique identifier within the family.
+- `face.id`: stable, lowercase kebab-case identifier, unique within the family.
 - `face.style`: exactly `normal`, `italic` or `oblique`.
 - `face.weight`: integer from 1 to 1000 describing the static face weight or variable face default.
 - `face.italic` and `face.oblique`: explicit booleans; they must agree with `face.style` and cannot both be true.
