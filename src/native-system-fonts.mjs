@@ -56,7 +56,7 @@ export function parseMacOSCoreTextOutput(stdout) {
     payload.platform !== 'macos' ||
     payload.provider !== 'macos-coretext'
   ) {
-    fail('the native helper result must identify system fonts from macos Core Text.');
+    fail('the native helper result must identify system fonts from macOS CoreText.');
   }
   if (!Array.isArray(payload.families)) {
     fail('the Core Text helper result families field must be an array.');
