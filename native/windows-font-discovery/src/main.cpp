@@ -151,13 +151,20 @@ std::wstring informational_name(
     return localized_text(names.Get());
 }
 
+static_assert(
+    DWRITE_FONT_AXIS_TAG_WEIGHT == DWRITE_MAKE_FONT_AXIS_TAG('w', 'g', 'h', 't'),
+    "DirectWrite axis tags must use the documented OpenType tag encoding"
+);
+
 bool axis_tag_text(DWRITE_FONT_AXIS_TAG axisTag, std::string& output) {
     const uint32_t value = static_cast<uint32_t>(axisTag);
+    // DirectWrite uses DWRITE_MAKE_FONT_AXIS_TAG: first character is the
+    // least-significant byte, unlike the Core Text CFNumber encoding.
     const std::array<unsigned char, 4> bytes = {
-        static_cast<unsigned char>((value >> 24) & 0xff),
-        static_cast<unsigned char>((value >> 16) & 0xff),
+        static_cast<unsigned char>(value & 0xff),
         static_cast<unsigned char>((value >> 8) & 0xff),
-        static_cast<unsigned char>(value & 0xff)
+        static_cast<unsigned char>((value >> 16) & 0xff),
+        static_cast<unsigned char>((value >> 24) & 0xff)
     };
 
     for (unsigned char byte : bytes) {
