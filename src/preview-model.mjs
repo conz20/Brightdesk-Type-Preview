@@ -46,7 +46,7 @@ function validateFont(font) {
     const face = file.face;
     const faceKeys = ['id', 'style', 'weight', 'italic', 'oblique', 'axes'];
     if (Object.keys(face).some(key => !faceKeys.includes(key))) fail(`${label}.face contains unsupported face metadata.`);
-    if (typeof face.id !== 'string' || !face.id.trim() || faceIds.has(face.id)) fail(`${label}.face.id must be present and unique.`);
+    if (typeof face.id !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(face.id) || faceIds.has(face.id)) fail(`${label}.face.id must use lowercase kebab-case and be unique.`);
     faceIds.add(face.id);
     if (!VALID_STYLES.has(face.style) || !Number.isInteger(face.weight) || face.weight < 1 || face.weight > 1000 || typeof face.italic !== 'boolean' || typeof face.oblique !== 'boolean') {
       fail(`${label} has invalid style metadata; provide style, numeric weight, italic and oblique values.`);
