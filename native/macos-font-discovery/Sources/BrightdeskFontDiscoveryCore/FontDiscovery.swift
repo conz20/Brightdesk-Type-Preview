@@ -97,12 +97,16 @@ private func number(
     (dictionary[key] as? NSNumber)?.doubleValue
 }
 
-private func variationAxes(for font: CTFont) -> [SystemFontAxis] {
-    guard let rawAxes = CTFontCopyVariationAxes(font) as? [[CFString: Any]] else {
+private func variationAxes(for font: CTFont) throws -> [SystemFontAxis] {
+    guard let rawAxes = CTFontCopyVariationAxes(font) else {
         return []
     }
+    guard let axisDictionaries = rawAxes as? [[CFString: Any]] else {
+        throw DiscoveryError.invalidFontDescriptor
+    }
 
-    return rawAxes.compactMap { axis in
+    var seenTags = Set<String>()
+    return try axisDictionaries.map { axis in
         guard
             let identifier = axis[kCTFontVariationAxisIdentifierKey] as? NSNumber,
             let minimum = number(in: axis, key: kCTFontVariationAxisMinimumValueKey),
@@ -113,9 +117,10 @@ private func variationAxes(for font: CTFont) -> [SystemFontAxis] {
             defaultValue.isFinite,
             maximum.isFinite,
             minimum <= defaultValue,
-            defaultValue <= maximum
+            defaultValue <= maximum,
+            seenTags.insert(tag).inserted
         else {
-            return nil
+            throw DiscoveryError.invalidFontDescriptor
         }
 
         return SystemFontAxis(
@@ -143,7 +148,7 @@ private func normalizedFace(
         descriptor,
         kCTFontTraitsAttribute
     ) as? [CFString: Any] ?? [:]
-    let axes = variationAxes(for: font)
+    let axes = try variationAxes(for: font)
     let weightAxis = axes.first(where: { $0.tag == "wght" })
 
     if let weightAxis, weightAxis.defaultValue.rounded() != weightAxis.defaultValue {
