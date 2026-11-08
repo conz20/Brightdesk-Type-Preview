@@ -1,6 +1,6 @@
 # Local system-font discovery and Microsoft compatibility
 
-**Status:** The adapter orchestration and metadata normalisation are implemented. A native macOS Core Text collector is now included, but the macOS build and tests have not yet been run. Windows DirectWrite and Linux Fontconfig collectors and live product rendering remain outstanding.
+**Status:** The adapter orchestration and metadata normalisation are implemented. A native macOS Core Text collector is now included, but the macOS build and tests have not yet been run. Windows DirectWrite, live product rendering and full variable-axis metadata on Linux remain outstanding.
 
 ## Goal
 
@@ -76,9 +76,15 @@ Run `npm run native:test:macos` and `npm run native:build:macos` on macOS. These
 
 Use the DirectWrite system font collection from `IDWriteFactory::GetSystemFontCollection`, then enumerate families, localized names and physical faces. Keep the DirectWrite provider local and read-only. See [Microsoft's DirectWrite font enumeration guidance](https://learn.microsoft.com/en-us/windows/win32/directwrite/introducing-directwrite).
 
-### Linux — next collector
+### Linux — Fontconfig source added; exact-branch test pending
 
-Use the Fontconfig API to enumerate installed faces. Preserve the family, style, weight and language values actually returned by Fontconfig; do not replace its matching/discovery semantics with shell parsing or a network catalogue. Inspect variable axes only through a local font metadata API that can provide real axis ranges. See [Fontconfig documentation](https://fontconfig.pages.freedesktop.org/fontconfig/fontconfig-user.html).
+The native C helper is in [native/linux-font-discovery](../native/linux-font-discovery/README.md). It uses Fontconfig `FcFontList` and typed pattern accessors directly, not the `fc-list` command. It collects family, style, full face name, PostScript name, weight and slant; maps Fontconfig weight values to OpenType numbers with `FcWeightToOpenTypeDouble`; groups faces by exact family name; and emits the common JSON contract. It requires the local Fontconfig runtime library (minimum 2.12.92 for the weight conversion API).
+
+The helper deliberately emits `axes: []`: Fontconfig's selected properties do not provide per-axis min/default/max ranges. A `fontvariations` string is not enough to claim complete axis metadata, so the collector does not invent it. Language coverage is also not included in this first pass.
+
+The secure JavaScript bridge is exported as `createLinuxFontconfigAdapter`. It requires the helper to resolve to an executable file beneath the explicitly trusted resource directory, runs it without a shell or arguments, restricts inherited environment variables, and bounds runtime/output. Run `npm run native:test:linux` and `npm run native:build:linux` on Linux. The source prototype compiled and passed its local JSON-contract tests on this Linux host; the exact final branch revision still needs its repository command run.
+
+See the [Fontconfig Developers Reference](https://fontconfig.pages.freedesktop.org/fontconfig/fontconfig-devel/) and [Fontconfig user documentation](https://www.freedesktop.org/software/fontconfig/fontconfig-user.html).
 
 Every provider must return the same normalised list of family and face records, preserving original family names, PostScript names, style names, language metadata and variation axes where the platform exposes them. Discovery must not require internet access.
 
@@ -120,9 +126,11 @@ Therefore:
 
 ## Acceptance tests
 
-The 11 JavaScript system-font tests cover provider/platform pairing, Microsoft-family record shape, duplicate family preservation, case-insensitive lookup, rejection of binary paths/checksums/URLs, style and weight validation, variable axes, adapter invocation, mismatch rejection and unexpected adapter output. Together with the 13 face-resolution tests, the recorded isolated local harness contained 24 passing tests. Seven additional targeted tests for the Core Text bridge passed in a local Node.js 22.16.0 harness. The Swift package's four platform-neutral tests passed in a Linux source-mirror run; the Core Text-specific enumeration test is compiled out on Linux. Neither result proves a successful macOS Core Text build. Full platform parity and product packaging are still outstanding.
+The 11 JavaScript system-font tests cover provider/platform pairing, Microsoft-family record shape, duplicate family preservation, case-insensitive lookup, rejection of binary paths/checksums/URLs, style and weight validation, variable axes, adapter invocation, mismatch rejection and unexpected adapter output. Together with the 13 face-resolution tests, the recorded isolated local harness contained 24 passing tests. Seven targeted Core Text bridge tests passed in a local Node.js 22.16.0 harness. Four platform-neutral Swift tests passed in a Linux source-mirror run; the Core Text-specific enumeration test is compiled out on Linux. Three Linux collector integration tests passed against a local source prototype. The exact final Linux branch revision and required Node.js 24.22.2 suite remain to be run. These results do not prove a successful macOS Core Text build. Full platform parity and product packaging are still outstanding.
 
 Remaining platform acceptance tests:
+- Build and run the Core Text collector on macOS, then build and run the Fontconfig collector against the exact final branch head on Linux.
+- Implement and verify Windows DirectWrite.
 - Discover installed system fonts on Windows, macOS and Linux without network access.
 - Preserve exact family/face names and identify duplicate family names with different faces.
 - Test the Microsoft core family set when each family is installed; skip only when the host genuinely lacks that family, and report the missing coverage.
