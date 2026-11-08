@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <climits>
 #include <cstdint>
 #include <exception>
@@ -158,7 +159,7 @@ static_assert(
 );
 
 bool axis_tag_text(DWRITE_FONT_AXIS_TAG axisTag, std::string& output) {
-    const uint32_t value = static_cast<uint32_t>(axisTag);
+    const std::uint32_t value = static_cast<std::uint32_t>(axisTag);
     // DirectWrite uses DWRITE_MAKE_FONT_AXIS_TAG: first character is the
     // least-significant byte, unlike the Core Text CFNumber encoding.
     const std::array<unsigned char, 4> bytes = {
@@ -422,7 +423,7 @@ void json_string(std::ostream& output, const std::string& value) {
 void ensure_json_size(const std::ostringstream& output) {
     const std::streamoff position = static_cast<std::streamoff>(output.tellp());
     if (position < 0 ||
-        static_cast<uint64_t>(position) > kMaximumJsonBytes) {
+        static_cast<std::uint64_t>(position) > kMaximumJsonBytes) {
         throw std::runtime_error("DirectWrite JSON output exceeded the safety limit.");
     }
 }
