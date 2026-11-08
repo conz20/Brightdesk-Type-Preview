@@ -209,8 +209,15 @@ bool variable_axes_for_face(
             continue;
         }
 
+        if (defaults[index].axisTag != ranges[index].axisTag) return false;
+
         std::string tag;
         if (!axis_tag_text(ranges[index].axisTag, tag)) return false;
+        if (std::any_of(axes.begin(), axes.end(), [&](const Axis& existing) {
+                return existing.tag == tag;
+            })) {
+            return false;
+        }
 
         const double minimum = ranges[index].minValue;
         const double defaultValue = defaults[index].value;
