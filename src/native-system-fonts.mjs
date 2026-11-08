@@ -82,6 +82,15 @@ export function parseLinuxFontconfigOutput(stdout) {
   });
 }
 
+/** Validate the fixed JSON envelope emitted by the native Windows helper. */
+export function parseWindowsDirectWriteOutput(stdout) {
+  return parseNativeOutput(stdout, {
+    platform: 'windows',
+    provider: 'windows-directwrite',
+    label: 'Windows DirectWrite'
+  });
+}
+
 async function resolveTrustedExecutable(rootPath, executablePath, label) {
   let canonicalRoot;
   let canonicalExecutable;
@@ -117,7 +126,7 @@ async function resolveTrustedExecutable(rootPath, executablePath, label) {
 
 function minimalHelperEnvironment() {
   const environment = {};
-  for (const key of ['HOME', 'LANG', 'LC_ALL', 'TMPDIR']) {
+  for (const key of ['HOME', 'LANG', 'LC_ALL', 'TMPDIR', 'USERPROFILE', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP']) {
     if (typeof process.env[key] === 'string') environment[key] = process.env[key];
   }
   return environment;
@@ -202,5 +211,19 @@ export function createLinuxFontconfigAdapter(options) {
     provider: 'linux-fontconfig',
     hostPlatform: 'linux',
     parse: parseLinuxFontconfigOutput
+  });
+}
+
+/**
+ * Create a Windows-only adapter for the packaged DirectWrite helper.
+ * The executable must be a real file below the trusted app-resource directory.
+ */
+export function createWindowsDirectWriteAdapter(options) {
+  return createTrustedSystemFontAdapter(options, {
+    label: 'DirectWrite',
+    platform: 'windows',
+    provider: 'windows-directwrite',
+    hostPlatform: 'win32',
+    parse: parseWindowsDirectWriteOutput
   });
 }
