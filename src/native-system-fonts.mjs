@@ -154,7 +154,8 @@ function createTrustedSystemFontAdapter(options, config) {
     provider,
     async enumerate() {
       if (process.platform !== hostPlatform) {
-        fail(`the ${label} helper can only run on ${hostPlatform === 'darwin' ? 'macOS' : 'Linux'}.`);
+        const hostName = hostPlatform === 'darwin' ? 'macOS' : (hostPlatform === 'win32' ? 'Windows' : 'Linux');
+        fail(`the ${label} helper can only run on ${hostName}.`);
       }
 
       const { canonicalRoot, canonicalExecutable } = await resolveTrustedExecutable(
