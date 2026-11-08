@@ -188,9 +188,7 @@ private func normalizedFace(
 /// Enumerates fonts available to this macOS process through Core Text.
 /// Font data remains owned by macOS and is never copied or uploaded.
 public func enumerateSystemFonts() throws -> SystemFontCollection {
-    guard let collection = CTFontCollectionCreateFromAvailableFonts(nil) else {
-        throw DiscoveryError.collectionUnavailable
-    }
+    let collection = CTFontCollectionCreateFromAvailableFonts(nil)
     guard let descriptors = CTFontCollectionCreateMatchingFontDescriptors(collection) else {
         throw DiscoveryError.collectionUnavailable
     }
