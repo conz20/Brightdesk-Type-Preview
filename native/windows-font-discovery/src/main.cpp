@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <climits>
 #include <cstdint>
 #include <exception>
 #include <iomanip>
@@ -19,6 +20,7 @@
 #include <string>
 #include <tuple>
 #include <vector>
+#include <utility>
 
 using Microsoft::WRL::ComPtr;
 
@@ -191,7 +193,6 @@ bool variable_axes_for_face(
         return false;
     }
 
-    bool foundWeightAxis = false;
     std::vector<Axis> axes;
     axes.reserve(axisCount);
 
@@ -223,7 +224,6 @@ bool variable_axes_for_face(
                 return false;
             }
             weight = static_cast<int>(std::round(defaultValue));
-            foundWeightAxis = true;
         }
 
         axes.push_back(Axis{
@@ -238,7 +238,6 @@ bool variable_axes_for_face(
         return left.tag < right.tag;
     });
     output = std::move(axes);
-    (void)foundWeightAxis;
     return true;
 }
 
