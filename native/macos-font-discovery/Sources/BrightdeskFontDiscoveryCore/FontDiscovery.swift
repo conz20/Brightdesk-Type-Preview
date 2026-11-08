@@ -1,35 +1,37 @@
 import Foundation
 import CoreFoundation
+#if canImport(CoreText)
 import CoreText
+#endif
 
-struct SystemFontCollection: Codable, Equatable {
-    let source: String
-    let platform: String
-    let provider: String
-    let families: [SystemFontFamily]
+public struct SystemFontCollection: Codable, Equatable {
+    public let source: String
+    public let platform: String
+    public let provider: String
+    public let families: [SystemFontFamily]
 }
 
-struct SystemFontFamily: Codable, Equatable {
-    let familyName: String
-    let faces: [SystemFontFace]
+public struct SystemFontFamily: Codable, Equatable {
+    public let familyName: String
+    public let faces: [SystemFontFace]
 }
 
-struct SystemFontFace: Codable, Equatable {
-    let faceName: String
-    let postScriptName: String?
-    let style: String
-    let weight: Int
-    let italic: Bool
-    let oblique: Bool
-    let axes: [SystemFontAxis]
-    let languages: [String]?
+public struct SystemFontFace: Codable, Equatable {
+    public let faceName: String
+    public let postScriptName: String?
+    public let style: String
+    public let weight: Int
+    public let italic: Bool
+    public let oblique: Bool
+    public let axes: [SystemFontAxis]
+    public let languages: [String]?
 }
 
-struct SystemFontAxis: Codable, Equatable {
-    let tag: String
-    let min: Double
-    let defaultValue: Double
-    let max: Double
+public struct SystemFontAxis: Codable, Equatable {
+    public let tag: String
+    public let min: Double
+    public let defaultValue: Double
+    public let max: Double
 
     enum CodingKeys: String, CodingKey {
         case tag
@@ -77,6 +79,7 @@ func cssWeight(fromCoreText value: Double) -> Int {
     return min(900, max(100, Int(mapped.rounded())))
 }
 
+#if canImport(CoreText)
 private func stringAttribute(
     _ descriptor: CTFontDescriptor,
     _ key: CFString
@@ -176,7 +179,7 @@ private func normalizedFace(
 
 /// Enumerates fonts available to this macOS process through Core Text.
 /// Font data remains owned by macOS and is never copied or uploaded.
-func enumerateSystemFonts() throws -> SystemFontCollection {
+public func enumerateSystemFonts() throws -> SystemFontCollection {
     guard let collection = CTFontCollectionCreateFromAvailableFonts(nil) else {
         throw DiscoveryError.collectionUnavailable
     }
@@ -223,3 +226,9 @@ func enumerateSystemFonts() throws -> SystemFontCollection {
         families: families
     )
 }
+#else
+/// Native enumeration is available only on macOS builds that link Core Text.
+public func enumerateSystemFonts() throws -> SystemFontCollection {
+    throw NSError(domain: "BrightdeskFontDiscovery", code: 1, userInfo: [NSLocalizedDescriptionKey: "Core Text system font discovery is supported only on macOS."])
+}
+#endif
