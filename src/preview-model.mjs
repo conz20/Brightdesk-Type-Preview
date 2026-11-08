@@ -5,6 +5,24 @@ const AXIS_TAG = /^[A-Za-z0-9]{4}$/;
 const MAX_SPECIMEN_LENGTH = 32_768;
 const MAX_SIZE_PX = 512;
 
+const INVALID_ASSET_PATH_CHARACTERS = new Set([
+  String.fromCharCode(92), '%', '?', '#', ':'
+]);
+
+function isContainedFontAssetPath(value) {
+  if (typeof value !== 'string' || !value.startsWith('assets/fonts/')) return false;
+  const segments = value.split('/');
+  if (segments.length < 3 || segments[0] !== 'assets' || segments[1] !== 'fonts') return false;
+
+  return segments.slice(2).every(segment => {
+    if (!segment || segment === '.' || segment === '..') return false;
+    return [...segment].every(character => {
+      const code = character.codePointAt(0);
+      return !INVALID_ASSET_PATH_CHARACTERS.has(character) && code > 0x1f && code !== 0x7f;
+    });
+  });
+}
+
 function fail(message) {
   throw new TypeError(`Type Preview: ${message}`);
 }
@@ -35,7 +53,7 @@ function validateFont(font) {
     if (!isRecord(file) || !isRecord(file.face)) fail(`${label} is missing explicit per-file face metadata.`);
     const fileKeys = ['path', 'format', 'sha256', 'face'];
     if (Object.keys(file).some(key => !fileKeys.includes(key))) fail(`${label} contains unsupported file metadata.`);
-    if (typeof file.path !== 'string' || !file.path.startsWith('assets/fonts/') || file.path.includes('..') || file.path.includes('\\')) {
+    if (!isContainedFontAssetPath(file.path)) {
       fail(`${label}.path must be a contained local font asset path.`);
     }
     if (!SUPPORTED_FORMATS.has(file.format) || file.path.split('.').pop().toLowerCase() !== file.format) {
