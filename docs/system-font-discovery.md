@@ -1,6 +1,6 @@
 # Local system-font discovery and Microsoft compatibility
 
-**Status:** next implementation milestone; design contract only. The current Type Preview API resolves bundled Brightdesk font records. It does not yet enumerate operating-system fonts.
+**Status:** The system-font metadata normalisation and lookup layer is implemented on this review branch. Native OS collectors and live product rendering remain outstanding. Type Preview does not yet enumerate installed fonts by itself.
 
 ## Goal
 
@@ -13,33 +13,56 @@ The complete reference inventories are maintained in [Brightdesk-Fonts Microsoft
 Type Preview must keep these sources separate:
 
 1. **Brightdesk-bundled fonts** — approved by Brightdesk-Fonts with a local asset path, checksum, provenance and licence evidence. Continue using the current per-file face metadata contract.
-2. **Operating-system fonts** — discovered on the customer's own machine by a platform adapter. Store the exact family/face names and metadata returned by the OS. Do not invent an asset path or checksum, copy the binary into the Brightdesk catalogue, or claim Brightdesk owns the font.
+2. **Operating-system fonts** — reported by a platform adapter from fonts installed on the customer's own machine. Store the exact family/face names and metadata returned by the OS. Do not invent an asset path or checksum, copy the binary into the Brightdesk catalogue, or claim Brightdesk owns the font.
 
-A system-font record should identify its source explicitly, for example:
+The normalised output has a top-level `source: "system"` field, the platform and provider names, and a `families` array. Each family preserves its original family name and each face preserves the exact face/PostScript name, style, weight, flags, axes and any returned script/language metadata.
+
+## Implemented metadata API
+
+`normalizeSystemFontCollection(input)` accepts the output of a local native adapter. The input shape is:
 
 ```json
 {
-  "source": "system",
+  "platform": "windows",
   "provider": "windows-directwrite",
-  "family": "Segoe UI Variable",
-  "face": "Segoe UI Variable Text",
-  "style": "normal",
-  "weight": 400,
-  "axes": [
-    { "tag": "wght", "min": 300, "default": 400, "max": 700 }
+  "families": [
+    {
+      "familyName": "Segoe UI Variable",
+      "faces": [
+        {
+          "faceName": "Segoe UI Variable Text",
+          "postScriptName": "SegoeUIVariableText",
+          "style": "normal",
+          "weight": 400,
+          "italic": false,
+          "oblique": false,
+          "axes": [
+            { "tag": "wght", "min": 300, "default": 400, "max": 700 }
+          ],
+          "scripts": ["Latn"],
+          "languages": ["en"]
+        }
+      ]
+    }
   ]
 }
 ```
 
-This is an illustrative record only. The adapter must report real metadata; it must not assume these exact axes or values for every installed version.
+The returned collection adds `source: "system"`. The API verifies that the provider matches its platform, validates style/weight/axis metadata, preserves duplicate family records rather than merging them, and rejects unrecognised fields. In particular, system-font records cannot contain Brightdesk asset paths, checksums or URLs.
+
+`findSystemFontFamilies(collection, familyName)` returns every installed family record matching a case-insensitive name query. It keeps the original OS-reported spelling and returns duplicate records separately.
+
+The metadata API does not scan the OS, open font files, install fonts or make network requests. It is the shared contract that the native platform collectors must feed.
 
 ## Platform discovery
+
+The native provider still needs to be implemented and verified on each platform:
 
 - Windows: DirectWrite font collection and face APIs.
 - macOS: CoreText font descriptor and collection APIs.
 - Linux: Fontconfig discovery, with actual face metadata inspected before use.
 
-The platform adapter should return a normalized list of family and face records, preserving original family names, PostScript names, style names, language metadata and variation axes where the platform exposes them. Discovery must not require internet access.
+Each provider must return a normalized list of family and face records, preserving original family names, PostScript names, style names, language metadata and variation axes where the platform exposes them. Discovery must not require internet access.
 
 Do not shell out to a cloud API, Microsoft 365, a font marketplace or a third-party font service. Avoid scanning arbitrary user files as though they were installed system fonts.
 
@@ -79,6 +102,9 @@ Therefore:
 
 ## Acceptance tests
 
+The new eight-test unit suite covers the provider/platform mapping, Microsoft-family record shape, duplicate family preservation, case-insensitive lookup, rejection of binary paths/checksums/URLs, style and weight validation, variable axes and duplicate axis tags. These are metadata contract tests, not proof that the OS collectors exist.
+
+Remaining platform acceptance tests:
 - Discover installed system fonts on Windows, macOS and Linux without network access.
 - Preserve exact family/face names and identify duplicate family names with different faces.
 - Test the Microsoft core family set when each family is installed; skip only when the host genuinely lacks that family, and report the missing coverage.
