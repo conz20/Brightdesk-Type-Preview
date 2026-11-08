@@ -2,7 +2,7 @@
 
 Shared, local-first typography preview contracts and font-face resolution for the ten Brightdesk products.
 
-> **Status:** Executable font-face resolution, preview-model validation and system-font adapter contracts are on a review branch. Native macOS Core Text and Linux Fontconfig collectors have been added, with local Linux prototype verification; the macOS build/test and exact-branch Linux test still need to be run. Windows DirectWrite, product UI integration and visual verification remain outstanding.
+> **Status:** Executable font-face resolution, preview-model validation and system-font adapter contracts are on a review branch. Native macOS Core Text, Linux Fontconfig and Windows DirectWrite collectors are now present. Linux has local prototype verification; the exact-branch Linux run, macOS build/test and Windows build/test remain pending. Product UI integration and visual verification remain outstanding.
 
 ## Current implementation
 
@@ -14,10 +14,11 @@ Shared, local-first typography preview contracts and font-face resolution for th
 - Run a supplied local DirectWrite, CoreText or Fontconfig adapter through one validated discovery entry point.
 - Include a native macOS Core Text command that enumerates available session fonts, excludes process-only font registrations, and emits the shared JSON contract.
 - Include a native Linux Fontconfig command that enumerates configured system faces and emits the same JSON contract without returning file paths or hashes.
+- Include a native Windows DirectWrite command that enumerates local system faces, excludes non-local/downloadable fonts, and reads variable-axis ranges/defaults where DirectWrite exposes them.
 - Normalise family and face metadata returned by local platform adapters.
 - Preserve duplicate installed family records and exact OS-reported names.
 - Keep operating-system fonts separate from Brightdesk-bundled fonts; reject file paths, checksums and URLs in system-font records.
-- Use the existing local Electron renderer for live text previews. The native collectors call the macOS Core Text frameworks or the Linux system Fontconfig library; no hosted font service or third-party font SDK is introduced.
+- Use the existing local Electron renderer for live text previews. The native collectors call the macOS Core Text frameworks, Linux system Fontconfig library or Windows DirectWrite APIs; no hosted font service or third-party font SDK is introduced.
 
 ## Permanent customer requirements
 
@@ -46,7 +47,7 @@ Every consumed bundled font file must include face-level style, numeric weight, 
 
 Microsoft Windows and Office font families must be supported when present locally, but their font binaries must not be copied into Brightdesk or fetched from Office cloud fonts. The runtime must remain offline.
 
-The executable system-font API exports `discoverSystemFonts`, `normalizeSystemFontCollection` and `findSystemFontFamilies`. The macOS bridge also exports `createMacOSCoreTextAdapter`, which executes the packaged helper only from an explicitly trusted resources directory. The normaliser validates returned records, and lookup preserves duplicate family records and exact OS names. The Core Text source is present under [native/macos-font-discovery](native/macos-font-discovery/README.md), but it still needs a real macOS build/test and product packaging. The Linux Fontconfig source and secure helper bridge are present under [native/linux-font-discovery](native/linux-font-discovery/README.md); run the native Linux commands below to build and test them. Windows DirectWrite remains outstanding. See [docs/system-font-discovery.md](docs/system-font-discovery.md).
+The executable system-font API exports `discoverSystemFonts`, `normalizeSystemFontCollection` and `findSystemFontFamilies`. The macOS bridge also exports `createMacOSCoreTextAdapter`, which executes the packaged helper only from an explicitly trusted resources directory. The normaliser validates returned records, and lookup preserves duplicate family records and exact OS names. The Core Text source is present under [native/macos-font-discovery](native/macos-font-discovery/README.md), but it still needs a real macOS build/test and product packaging. The Linux Fontconfig source and secure helper bridge are present under [native/linux-font-discovery](native/linux-font-discovery/README.md); run the native Linux commands below to build and test them. Windows DirectWrite is now present under [native/windows-font-discovery](native/windows-font-discovery/README.md), including its secure helper bridge, but must still be built and tested with the Windows SDK. See [docs/system-font-discovery.md](docs/system-font-discovery.md).
 
 ## API
 
@@ -54,6 +55,7 @@ The executable system-font API exports `discoverSystemFonts`, `normalizeSystemFo
 import {
   createLinuxFontconfigAdapter,
   createMacOSCoreTextAdapter,
+  createWindowsDirectWriteAdapter,
   createPreviewModel,
   discoverSystemFonts,
   findSystemFontFamilies,
@@ -90,14 +92,21 @@ const linuxAdapter = createLinuxFontconfigAdapter({
   trustedResourceRoot: bundledLinuxNativeRoot
 });
 const linuxFonts = await discoverSystemFonts(linuxAdapter);
+
+// Windows uses the local DirectWrite system font collection.
+const windowsAdapter = createWindowsDirectWriteAdapter({
+  executablePath: bundledWindowsHelperPath,
+  trustedResourceRoot: bundledWindowsNativeRoot
+});
+const windowsFonts = await discoverSystemFonts(windowsAdapter);
 ```
 
 The bundled-font API validates metadata and returns a renderer-neutral model; it does not load or parse font binaries. The system-font API invokes only the supplied adapter, validates its returned metadata, and does not itself open font files, install fonts or make network requests. Native adapter implementations must use the OS font APIs and remain local/offline.
 
 ## Toolchain and verification
 
-Use Node.js **24.22.2**. Run `npm run verify` for the exact runtime check, syntax validation and JavaScript tests. On macOS, run `npm run native:test:macos` and `npm run native:build:macos` for Core Text. On Linux, run `npm run native:test:linux` and `npm run native:build:linux` for Fontconfig. No third-party package dependencies or font files are included or redistributed by this repository.
+Use Node.js **24.22.2**. Run `npm run verify` for the exact runtime check, syntax validation and JavaScript tests. On macOS, run `npm run native:test:macos` and `npm run native:build:macos` for Core Text. On Linux, run `npm run native:test:linux` and `npm run native:build:linux` for Fontconfig. On Windows, run `npm run native:test:windows` to build with CMake/Visual Studio and run the DirectWrite integration tests. No third-party package dependencies or font files are included or redistributed by this repository.
 
 ## Current implementation limits
 
-The adapter orchestration, normalisation and lookup have focused JavaScript unit tests. A macOS Core Text collector and Swift unit tests are included, but have not yet been run on macOS. A Linux Fontconfig collector and secure helper adapter are included; a matching local source prototype passed its compile/JSON-contract harness on this Linux host, while the exact branch commit still needs the full command run. Windows DirectWrite is not implemented. The current tests do not prove browser rendering, visual fidelity, complex-script shaping, missing-glyph behaviour, accessibility or Windows/macOS/Linux parity. Each native provider must be built and exercised on its supported OS before Type Preview can claim cross-platform enumeration of installed fonts. One product must then consume the API behind a narrow adapter and pass contract/runtime tests before expanding to the other nine.
+The adapter orchestration, normalisation and lookup have focused JavaScript unit tests. A macOS Core Text collector and Swift unit tests are included, but have not yet been run on macOS. A Linux Fontconfig collector and secure helper adapter are included; a matching local source prototype passed its compile/JSON-contract harness on this Linux host, while the exact branch commit still needs the full command run. A Windows DirectWrite collector and secure adapter are also included, but no Windows SDK build or run has been performed. The current tests do not prove browser rendering, visual fidelity, complex-script shaping, missing-glyph behaviour, accessibility or Windows/macOS/Linux parity. Each native provider must be built and exercised on its supported OS before Type Preview can claim cross-platform enumeration of installed fonts. One product must then consume the API behind a narrow adapter and pass contract/runtime tests before expanding to the other nine.
