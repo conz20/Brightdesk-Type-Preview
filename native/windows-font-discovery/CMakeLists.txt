@@ -16,8 +16,6 @@ add_executable(brightdesk-directwrite-discovery
 
 target_compile_features(brightdesk-directwrite-discovery PRIVATE cxx_std_17)
 target_compile_definitions(brightdesk-directwrite-discovery PRIVATE
-    WIN32_LEAN_AND_MEAN
-    NOMINMAX
     UNICODE
     _UNICODE
 )
