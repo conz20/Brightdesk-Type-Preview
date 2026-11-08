@@ -3,10 +3,15 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 import { normalizeSystemFontCollection } from '../../../src/system-fonts.mjs';
 
 const directory = dirname(fileURLToPath(import.meta.url));
-const executable = resolve(directory, '../build/brightdesk-directwrite-discovery.exe');
+const executableCandidates = [
+  resolve(directory, '../build/bin/Release/brightdesk-directwrite-discovery.exe'),
+  resolve(directory, '../build/bin/brightdesk-directwrite-discovery.exe')
+];
+const executable = executableCandidates.find(existsSync) ?? executableCandidates[0];
 
 test('enumerates Windows system fonts through DirectWrite and emits the shared contract', () => {
   const stdout = execFileSync(executable, [], {
