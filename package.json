@@ -14,6 +14,8 @@
     "check:node": "node scripts/check-node-version.mjs",
     "check": "node --check src/preview-model.mjs && node --check src/system-fonts.mjs && node --check src/index.mjs",
     "test": "node --test",
-    "verify": "npm run check:node && npm run check && npm test"
+    "verify": "npm run check:node && npm run check && npm test",
+    "native:test:macos": "swift test --package-path native/macos-font-discovery",
+    "native:build:macos": "swift build -c release --package-path native/macos-font-discovery --product brightdesk-font-discovery"
   }
 }
