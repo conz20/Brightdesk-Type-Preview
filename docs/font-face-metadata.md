@@ -1,8 +1,8 @@
 # Per-file font-face metadata contract
 
-**Contract status:** Synchronized with the Brightdesk-Fonts catalogue v1 face contract on upstream PR #1 branch head `abb8cc4845875cf98245f25a6fb6db36d2276235`. The Fonts PR remains open, draft and unmerged; this is a cross-PR hand-off, not a claim that the catalogue contract is on `main` yet.
+**Contract status:** Synchronized with the Brightdesk-Fonts catalogue v1 face contract on upstream PR #1 branch head `26710b0bcbdcfd0a9496ecde1c585010a4ffed5f`. The Fonts PR remains open, draft and unmerged; this is a cross-PR hand-off, not a claim that the catalogue contract is on `main` yet.
 
-Canonical source: [Brightdesk-Fonts face metadata contract](https://github.com/conz20/Brightdesk-Fonts/blob/abb8cc4845875cf98245f25a6fb6db36d2276235/docs/font-face-metadata.md) and [catalogue schema](https://github.com/conz20/Brightdesk-Fonts/blob/abb8cc4845875cf98245f25a6fb6db36d2276235/catalogue.schema.json).
+Canonical source: [Brightdesk-Fonts face metadata contract](https://github.com/conz20/Brightdesk-Fonts/blob/26710b0bcbdcfd0a9496ecde1c585010a4ffed5f/docs/font-face-metadata.md) and [catalogue schema](https://github.com/conz20/Brightdesk-Fonts/blob/26710b0bcbdcfd0a9496ecde1c585010a4ffed5f/catalogue.schema.json).
 
 Type Preview must select a concrete font file, not infer a face from a family-level list of styles. Every file record consumed by this API therefore includes explicit `face` metadata:
 
