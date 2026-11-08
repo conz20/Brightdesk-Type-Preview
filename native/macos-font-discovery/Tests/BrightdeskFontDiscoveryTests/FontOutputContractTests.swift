@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import BrightdeskFontDiscovery
+@testable import BrightdeskFontDiscoveryCore
 
 final class FontOutputContractTests: XCTestCase {
     func testSystemFontJSONDoesNotClaimBrightdeskAssetOwnership() throws {
