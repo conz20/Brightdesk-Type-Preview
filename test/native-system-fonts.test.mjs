@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMacOSCoreTextAdapter, parseMacOSCoreTextOutput } from '../src/native-system-fonts.mjs';
+import { createLinuxFontconfigAdapter, createMacOSCoreTextAdapter, parseLinuxFontconfigOutput, parseMacOSCoreTextOutput } from '../src/native-system-fonts.mjs';
 
 const validOutput = {
   source: 'system',
@@ -81,4 +81,59 @@ test('exposes only the fixed macOS Core Text adapter identity', () => {
   assert.equal(adapter.platform, 'macos');
   assert.equal(adapter.provider, 'macos-coretext');
   assert.equal(typeof adapter.enumerate, 'function');
+});
+
+const validLinuxOutput = {
+  source: 'system',
+  platform: 'linux',
+  provider: 'linux-fontconfig',
+  families: [
+    {
+      familyName: 'DejaVu Sans',
+      faces: [
+        {
+          faceName: 'DejaVu Sans',
+          postScriptName: 'DejaVuSans',
+          style: 'normal',
+          weight: 400,
+          italic: false,
+          oblique: false,
+          axes: []
+        }
+      ]
+    }
+  ]
+};
+
+test('accepts the exact Linux Fontconfig output envelope', () => {
+  const result = parseLinuxFontconfigOutput(JSON.stringify(validLinuxOutput));
+  assert.deepEqual(result, { families: validLinuxOutput.families });
+});
+
+test('rejects Linux native payloads with the wrong provider or extra properties', () => {
+  assert.throws(() => parseLinuxFontconfigOutput(JSON.stringify({
+    ...validLinuxOutput,
+    provider: 'remote-font-api'
+  })), /linux.*fontconfig/i);
+  assert.throws(() => parseLinuxFontconfigOutput(JSON.stringify({
+    ...validLinuxOutput,
+    fontFiles: ['/usr/share/fonts/example.ttf']
+  })), /unsupported.*field/i);
+});
+
+test('creates a fixed Linux Fontconfig adapter without shell configuration', () => {
+  const adapter = createLinuxFontconfigAdapter({
+    executablePath: '/opt/brightdesk/resources/native/brightdesk-fontconfig-discovery',
+    trustedResourceRoot: '/opt/brightdesk/resources'
+  });
+  assert.equal(adapter.platform, 'linux');
+  assert.equal(adapter.provider, 'linux-fontconfig');
+  assert.equal(typeof adapter.enumerate, 'function');
+});
+
+test('rejects Linux helper paths outside the trusted resources directory', () => {
+  assert.throws(() => createLinuxFontconfigAdapter({
+    executablePath: '/tmp/other/brightdesk-fontconfig-discovery',
+    trustedResourceRoot: '/opt/brightdesk/resources'
+  }), /inside.*trusted/i);
 });
