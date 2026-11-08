@@ -1,6 +1,6 @@
 # Local system-font discovery and Microsoft compatibility
 
-**Status:** The adapter orchestration, system-font metadata normalisation and lookup layer are implemented on this review branch. Native OS collectors and live product rendering remain outstanding. Type Preview does not yet enumerate installed fonts by itself.
+**Status:** The adapter orchestration and metadata normalisation are implemented. A native macOS Core Text collector is now included, but the macOS build and tests have not yet been run. Windows DirectWrite and Linux Fontconfig collectors and live product rendering remain outstanding.
 
 ## Goal
 
@@ -64,13 +64,23 @@ The metadata API does not scan the OS, open font files, install fonts or make ne
 
 ## Platform discovery
 
-The native provider still needs to be implemented and verified on each platform:
+### macOS — Core Text source added; verification pending
 
-- Windows: DirectWrite font collection and face APIs.
-- macOS: CoreText font descriptor and collection APIs.
-- Linux: Fontconfig discovery, with actual face metadata inspected before use.
+The native Swift package is in [native/macos-font-discovery](../native/macos-font-discovery/README.md). It uses Core Text font collections and descriptors to enumerate fonts available to the current macOS session, obtains face names and traits, and reads variation axes when the installed face exposes them. It excludes fonts registered only for the current process, so app-private bundled fonts are not presented as system fonts.
 
-Each provider must return a normalized list of family and face records, preserving original family names, PostScript names, style names, language metadata and variation axes where the platform exposes them. Discovery must not require internet access.
+Core Text's normalized weight trait is converted to an approximate CSS weight only when no real `wght` axis is exposed. That value is explicitly an estimate; the actual axis default is used when a `wght` axis is present. Faces whose variable `wght` defaults cannot be represented exactly by the shared integer face contract are skipped rather than silently rounded.
+
+Run `npm run native:test:macos` and `npm run native:build:macos` on macOS. These commands are now available, but no successful macOS build/test is claimed yet.
+
+### Windows — next collector
+
+Use the DirectWrite system font collection from `IDWriteFactory::GetSystemFontCollection`, then enumerate families, localized names and physical faces. Keep the DirectWrite provider local and read-only. See [Microsoft's DirectWrite font enumeration guidance](https://learn.microsoft.com/en-us/windows/win32/directwrite/introducing-directwrite).
+
+### Linux — next collector
+
+Use the Fontconfig API to enumerate installed faces. Preserve the family, style, weight and language values actually returned by Fontconfig; do not replace its matching/discovery semantics with shell parsing or a network catalogue. Inspect variable axes only through a local font metadata API that can provide real axis ranges. See [Fontconfig documentation](https://fontconfig.pages.freedesktop.org/fontconfig/fontconfig-user.html).
+
+Every provider must return the same normalised list of family and face records, preserving original family names, PostScript names, style names, language metadata and variation axes where the platform exposes them. Discovery must not require internet access.
 
 Do not shell out to a cloud API, Microsoft 365, a font marketplace or a third-party font service. Avoid scanning arbitrary user files as though they were installed system fonts.
 
@@ -110,7 +120,7 @@ Therefore:
 
 ## Acceptance tests
 
-The 11 system-font unit tests cover provider/platform pairing, Microsoft-family record shape, duplicate family preservation, case-insensitive lookup, rejection of binary paths/checksums/URLs, style and weight validation, variable axes, adapter invocation, mismatch rejection and unexpected adapter output. Together with the 13 existing face-resolution tests, the isolated local harness contains 24 passing tests. This is metadata/API evidence, not proof that any OS collector exists.
+The 11 JavaScript system-font tests cover provider/platform pairing, Microsoft-family record shape, duplicate family preservation, case-insensitive lookup, rejection of binary paths/checksums/URLs, style and weight validation, variable axes, adapter invocation, mismatch rejection and unexpected adapter output. Together with the 13 face-resolution tests, the recorded isolated local harness contained 24 passing tests. The new Swift package adds output-contract, axis-tag and weight-conversion unit tests plus a macOS-only real enumeration test; these Swift tests have not yet been run. This is not yet proof of a successful Core Text build or full cross-platform OS enumeration.
 
 Remaining platform acceptance tests:
 - Discover installed system fonts on Windows, macOS and Linux without network access.
