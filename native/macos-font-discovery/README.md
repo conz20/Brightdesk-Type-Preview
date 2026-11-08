@@ -8,7 +8,7 @@ This directory contains the first native operating-system font collector for Bri
 - Reads each face's family, display and PostScript names, style traits and language metadata from Core Text.
 - Reads real variation axis identifiers and min/default/max values through `CTFontCopyVariationAxes`.
 - Uses the real integer default of an exposed `wght` axis. When there is no `wght` axis, it converts Core Text's normalized weight trait to an approximate CSS weight; the conversion is explicitly an estimate, not a font-file measurement.
-- Excludes fonts registered only for the current process, so app-private bundled fonts are not reported as operating-system fonts.
+- Checks each descriptor's Core Text source URL with `CTFontManagerGetScopeForURL` and excludes process-only registrations, so app-private bundled fonts are not reported as operating-system fonts. Descriptors without a source URL are omitted because their registration scope cannot be verified.
 - Emits the shared JSON contract consumed by `discoverSystemFonts`.
 
 The collector does not open or copy font files, calculate checksums, install fonts, alter font settings, access the network or upload document/specimen text.
@@ -63,4 +63,4 @@ The Swift source and unit tests have been added to the Type Preview draft branch
 - [CTFontCollectionCreateMatchingFontDescriptors](https://developer.apple.com/documentation/coretext/ctfontcollectioncreatematchingfontdescriptors%28_%3A%29)
 - [CTFontDescriptorCopyAttribute](https://developer.apple.com/documentation/coretext/ctfontdescriptorcopyattribute%28_%3A_%3A%29)
 - [CTFontCopyVariationAxes](https://developer.apple.com/documentation/coretext/ctfontcopyvariationaxes%28_%3A%29)
-- [CTFontManagerCopyRegisteredFontDescriptors](https://developer.apple.com/documentation/coretext/ctfontmanagercopyregisteredfontdescriptors%28_%3A_%3A%29)
+- [CTFontManagerGetScopeForURL](https://developer.apple.com/documentation/coretext/ctfontmanagergetscopeforurl%28_%3A%29)

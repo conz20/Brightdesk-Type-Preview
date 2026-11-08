@@ -190,27 +190,17 @@ private func normalizedFace(
     )
 }
 
+/// Returns whether a Core Text registration scope is private to this process.
+func shouldExcludeProcessRegisteredFont(scope: CTFontManagerScope) -> Bool {
+    scope == .process
+}
+
 /// Enumerates fonts available to this macOS process through Core Text.
 /// Font data remains owned by macOS and is never copied or uploaded.
 public func enumerateSystemFonts() throws -> SystemFontCollection {
     let collection = CTFontCollectionCreateFromAvailableFonts(nil)
     guard let descriptors = CTFontCollectionCreateMatchingFontDescriptors(collection) else {
         throw DiscoveryError.collectionUnavailable
-    }
-
-    // Process-scoped font registrations can include fonts bundled by an
-    // application. Exclude those so the result represents fonts available
-    // outside this process, not private app fonts.
-    let processRegistrations = CTFontManagerCopyRegisteredFontDescriptors(.process, true)
-    var processOnlyPostScriptNames = Set<String>()
-    for index in 0..<CFArrayGetCount(processRegistrations) {
-        guard let value = CFArrayGetValueAtIndex(processRegistrations, index) else {
-            continue
-        }
-        let descriptor = unsafeBitCast(value, to: CTFontDescriptor.self)
-        if let name = stringAttribute(descriptor, kCTFontNameAttribute) {
-            processOnlyPostScriptNames.insert(name)
-        }
     }
 
     var groupedFaces: [String: [SystemFontFace]] = [:]
@@ -222,6 +212,23 @@ public func enumerateSystemFonts() throws -> SystemFontCollection {
             continue
         }
         let descriptor = unsafeBitCast(value, to: CTFontDescriptor.self)
+
+        // Classify each URL-backed face using Core Text's supported macOS
+        // registration-scope API. A process-only registration may be an
+        // application-private font, so do not report it as a system font.
+        // Descriptors without a source URL cannot be safely classified.
+        guard
+            let fontURL = CTFontDescriptorCopyAttribute(
+                descriptor,
+                kCTFontURLAttribute
+            ) as? URL,
+            !shouldExcludeProcessRegisteredFont(
+                scope: CTFontManagerGetScopeForURL(fontURL as CFURL)
+            )
+        else {
+            continue
+        }
+
         guard let familyName = stringAttribute(
             descriptor,
             kCTFontFamilyNameAttribute
@@ -229,9 +236,6 @@ public func enumerateSystemFonts() throws -> SystemFontCollection {
             continue
         }
         let postScriptName = stringAttribute(descriptor, kCTFontNameAttribute)
-        if let postScriptName, processOnlyPostScriptNames.contains(postScriptName) {
-            continue
-        }
         let identity = familyName + "\u{1f}" + (postScriptName ?? familyName)
         guard seenFaces.insert(identity).inserted,
               let face = try? normalizedFace(from: descriptor) else {

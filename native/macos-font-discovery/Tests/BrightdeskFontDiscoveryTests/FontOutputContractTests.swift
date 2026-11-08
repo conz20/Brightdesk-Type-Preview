@@ -61,6 +61,13 @@ final class FontOutputContractTests: XCTestCase {
         XCTAssertEqual(cssWeight(fromCoreText: -5.0), 100)
         XCTAssertEqual(cssWeight(fromCoreText: 5.0), 900)
     }
+
+    func testProcessScopedFontRegistrationsAreExcluded() {
+        XCTAssertTrue(shouldExcludeProcessRegisteredFont(scope: .process))
+        XCTAssertFalse(shouldExcludeProcessRegisteredFont(scope: .persistent))
+        XCTAssertFalse(shouldExcludeProcessRegisteredFont(scope: .session))
+        XCTAssertFalse(shouldExcludeProcessRegisteredFont(scope: .none))
+    }
 #if canImport(CoreText)
     func testCoreTextEnumeratesAvailableMacOSFontFaces() throws {
         let collection = try enumerateSystemFonts()
