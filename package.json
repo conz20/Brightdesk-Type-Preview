@@ -1,0 +1,19 @@
+{
+  "name": "brightdesk-type-preview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local font-face resolution and renderer-neutral typography preview contracts for Brightdesk.",
+  "engines": {
+    "node": "24.22.2"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "scripts": {
+    "check:node": "node scripts/check-node-version.mjs",
+    "check": "node --check src/preview-model.mjs && node --check src/index.mjs",
+    "test": "node --test",
+    "verify": "npm run check:node && npm run check && npm test"
+  }
+}
