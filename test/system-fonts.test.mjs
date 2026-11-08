@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeSystemFontCollection, findSystemFontFamilies } from '../src/system-fonts.mjs';
+import { discoverSystemFonts, normalizeSystemFontCollection, findSystemFontFamilies } from '../src/system-fonts.mjs';
 
 const directWriteCollection = {
   platform: 'windows',
@@ -111,4 +111,32 @@ test('rejects duplicate OpenType axis tags and empty face names', () => {
   const missingName = structuredClone(directWriteCollection);
   missingName.families[0].faces[0].faceName = '  ';
   assert.throws(() => normalizeSystemFontCollection(missingName), /faceName/i);
+});
+
+test('discovers system fonts through a supplied local native adapter', async () => {
+  const result = await discoverSystemFonts({
+    platform: 'windows',
+    provider: 'windows-directwrite',
+    async enumerate() { return { families: directWriteCollection.families }; }
+  });
+  assert.equal(result.source, 'system');
+  assert.equal(result.families[0].familyName, 'Segoe UI Variable');
+});
+
+test('rejects a mismatched native adapter before calling it', async () => {
+  let called = false;
+  await assert.rejects(discoverSystemFonts({
+    platform: 'windows',
+    provider: 'macos-coretext',
+    async enumerate() { called = true; return { families: [] }; }
+  }), /provider.*platform/i);
+  assert.equal(called, false);
+});
+
+test('rejects unexpected adapter output instead of accepting remote font locations', async () => {
+  await assert.rejects(discoverSystemFonts({
+    platform: 'linux',
+    provider: 'linux-fontconfig',
+    async enumerate() { return { families: [], url: 'https://fonts.example.invalid/catalogue' }; }
+  }), /unsupported.*adapter result field/i);
 });
