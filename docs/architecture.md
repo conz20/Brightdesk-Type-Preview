@@ -33,6 +33,7 @@ The preview API should run in-process or in an appropriately isolated local work
 ## 3. Ownership and dependency direction
 
 - **Brightdesk-Fonts** is authoritative for font identity, source provenance, font version, file hashes, script coverage and licence/redistribution records.
+- The font metadata hand-off must map each individual file to a concrete face: style, numeric weight and italic/oblique state, with optional variable-font axis tags and min/default/max values. A family-level list of available styles is not enough to select the correct file for a preview. Static-face requests must resolve to the correct registered file; variable-face requests must validate against the declared axis ranges. Do not guess missing face metadata.
 - **Brightdesk-Type-Preview** owns preview request/result contracts, local resolution adapters, preview generation and preview-specific validation.
 - **Brightdesk-Design-System** owns shared controls such as font family/style selectors, sample text inputs, weight controls and comparison layouts. It must not duplicate the rendering engine.
 - **Brightdesk-Engine** may provide native parsing/rendering primitives only after a benchmark and compatibility review justify them. Keep the first implementation simple.
