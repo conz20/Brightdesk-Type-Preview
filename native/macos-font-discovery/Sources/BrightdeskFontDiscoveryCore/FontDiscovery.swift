@@ -146,9 +146,17 @@ private func normalizedFace(
     let axes = variationAxes(for: font)
     let weightAxis = axes.first(where: { $0.tag == "wght" })
 
-    let traitWeight = number(in: traits, key: kCTFontWeightTrait) ?? 0.0
+    if let weightAxis, weightAxis.defaultValue.rounded() != weightAxis.defaultValue {
+        // Brightdesk's shared face contract stores wght defaults as integers.
+        // Skip faces that cannot be represented exactly rather than rounding
+        // a real OpenType axis value and returning incorrect metadata.
+        throw DiscoveryError.invalidFontDescriptor
+    }
+
+    let rawTraitWeight = number(in: traits, key: kCTFontWeightTrait) ?? 0.0
+    let traitWeight = rawTraitWeight.isFinite ? rawTraitWeight : 0.0
     let weight = weightAxis.map {
-        min(1000, max(1, Int($0.defaultValue.rounded())))
+        min(1000, max(1, Int($0.defaultValue)))
     } ?? cssWeight(fromCoreText: traitWeight)
 
     let symbolicTraits = CTFontGetSymbolicTraits(font)
