@@ -186,7 +186,7 @@ bool variable_axes_for_face(
 
     ComPtr<IDWriteFontResource> resource;
     if (FAILED(face5->GetFontResource(resource.GetAddressOf()))) {
-        return true;
+        return false;
     }
 
     const UINT32 axisCount = resource->GetFontAxisCount();
