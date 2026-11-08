@@ -60,4 +60,32 @@ final class FontOutputContractTests: XCTestCase {
         XCTAssertEqual(cssWeight(fromCoreText: -5.0), 100)
         XCTAssertEqual(cssWeight(fromCoreText: 5.0), 900)
     }
+#if canImport(CoreText)
+    func testCoreTextEnumeratesAvailableMacOSFontFaces() throws {
+        let collection = try enumerateSystemFonts()
+        XCTAssertEqual(collection.source, "system")
+        XCTAssertEqual(collection.platform, "macos")
+        XCTAssertEqual(collection.provider, "macos-coretext")
+        XCTAssertFalse(collection.families.isEmpty)
+
+        for family in collection.families {
+            XCTAssertFalse(family.familyName.isEmpty)
+            XCTAssertFalse(family.faces.isEmpty)
+            for face in family.faces {
+                XCTAssertFalse(face.faceName.isEmpty)
+                XCTAssertTrue((1...1000).contains(face.weight))
+                XCTAssertFalse(face.italic && face.oblique)
+                for axis in face.axes {
+                    XCTAssertEqual(axis.tag.utf8.count, 4)
+                    XCTAssertLessThanOrEqual(axis.min, axis.defaultValue)
+                    XCTAssertLessThanOrEqual(axis.defaultValue, axis.max)
+                    if axis.tag == "wght" {
+                        XCTAssertEqual(Int(axis.defaultValue.rounded()), face.weight)
+                    }
+                }
+            }
+        }
+    }
+#endif
+
 }
