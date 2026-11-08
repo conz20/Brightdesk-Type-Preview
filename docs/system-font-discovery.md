@@ -1,6 +1,6 @@
 # Local system-font discovery and Microsoft compatibility
 
-**Status:** The adapter orchestration and metadata normalisation are implemented. Native collectors for macOS Core Text, Linux Fontconfig and Windows DirectWrite are now included. The Linux prototype has passed local compile/contract checks; the exact-branch Linux run, macOS build/test and Windows SDK build/test remain pending. Product integration and live rendering remain outstanding.
+**Status:** Adapter orchestration and metadata normalisation are implemented. The macOS Core Text collector has passed a real Mac release build and three live acceptance tests. The Linux Fontconfig collector has passed a Debian 13 native build and all three integration tests, discovering 424 families and 2,529 faces. Those focused Linux tests used Node.js 22.16.0; full Linux verification under required Node.js 24.22.2 remains pending. Windows DirectWrite build/runtime acceptance, product packaging and live rendering remain outstanding.
 
 ## Goal
 
@@ -64,13 +64,13 @@ The metadata API does not scan the OS, open font files, install fonts or make ne
 
 ## Platform discovery
 
-### macOS — Core Text source added; verification pending
+### macOS — Core Text build and live acceptance passed
 
 The native Swift package is in [native/macos-font-discovery](../native/macos-font-discovery/README.md). It uses Core Text font collections and descriptors to enumerate fonts available to the current macOS session, obtains face names and traits, and reads variation axes when the installed face exposes them. It excludes fonts registered only for the current process, so app-private bundled fonts are not presented as system fonts.
 
 Core Text's normalized weight trait is converted to an approximate CSS weight only when no real `wght` axis is exposed. That value is explicitly an estimate; the actual axis default is used when a `wght` axis is present. Faces whose variable `wght` defaults cannot be represented exactly by the shared integer face contract are skipped rather than silently rounded.
 
-Run `npm run native:test:macos` and `npm run native:build:macos` on macOS. These commands are now available, but no successful macOS build/test is claimed yet. The helper is not yet added to the Suite or ten product packaging pipelines.
+The owner ran `npm run native:build:macos` and `npm run native:test:macos` on a Mac using Node.js 24.22.2. The Swift release build completed, and all three live Core Text acceptance tests passed. The recorded run was on commit `d79acb7c48b048c9f192948902cfa4cb51376b4e`; the follow-up commit `027dff1b5f56c26f34a7804653649f0b209b7e72` changes only Linux and Windows collector test files, not the Core Text source or macOS test. The helper is not yet added to the Suite or ten product packaging pipelines.
 
 ### Windows — DirectWrite source added; Windows build pending
 
@@ -84,13 +84,13 @@ The JavaScript bridge is exported as `createWindowsDirectWriteAdapter`. It requi
 
 See [Microsoft's DirectWrite font enumeration guidance](https://learn.microsoft.com/en-us/windows/win32/directwrite/introducing-directwrite).
 
-### Linux — Fontconfig source added; exact-branch test pending
+### Linux — Fontconfig native build and live tests passed
 
 The native C helper is in [native/linux-font-discovery](../native/linux-font-discovery/README.md). It uses Fontconfig `FcFontList` and typed pattern accessors directly, not the `fc-list` command. It collects family, style, full face name, PostScript name, weight and slant; maps Fontconfig weight values to OpenType numbers with `FcWeightToOpenTypeDouble`; groups faces by exact family name; and emits the common JSON contract. It requires the local Fontconfig runtime library (minimum 2.12.92 for the weight conversion API).
 
 The helper deliberately emits `axes: []`: Fontconfig's selected properties do not provide per-axis min/default/max ranges. A `fontvariations` string is not enough to claim complete axis metadata, so the collector does not invent it. Language coverage is also not included in this first pass.
 
-The secure JavaScript bridge is exported as `createLinuxFontconfigAdapter`. It requires the helper to resolve to an executable file beneath the explicitly trusted resource directory, runs it without a shell or arguments, restricts inherited environment variables, and bounds runtime/output. Run `npm run native:test:linux` and `npm run native:build:linux` on Linux. The source prototype compiled and passed its local JSON-contract tests on this Linux host; the exact final branch revision still needs its repository command run.
+The secure JavaScript bridge is exported as `createLinuxFontconfigAdapter`. It requires the helper to resolve to an executable file beneath the explicitly trusted resource directory, runs it without a shell or arguments, restricts inherited environment variables, and bounds runtime/output. On the current PR head `027dff1b5f56c26f34a7804653649f0b209b7e72`, `npm run native:build:linux` passed on Debian GNU/Linux 13 with GCC 14.2.0, GNU ld 2.44 and Fontconfig 2.15.0. `npm run native:test:linux` passed all three collector integration tests (3 passed, 0 failed, 0 skipped). A live run discovered 424 families and 2,529 faces, and the output contained no font paths, file hashes or URLs. The focused native tests used Node.js 22.16.0 in the available environment; the complete repository `npm run verify` under required Node.js 24.22.2 has not yet been run on Linux.
 
 See the [Fontconfig Developers Reference](https://fontconfig.pages.freedesktop.org/fontconfig/fontconfig-devel/) and [Fontconfig user documentation](https://www.freedesktop.org/software/fontconfig/fontconfig-user.html).
 
@@ -134,10 +134,10 @@ Therefore:
 
 ## Acceptance tests
 
-The 11 JavaScript system-font tests cover provider/platform pairing, Microsoft-family record shape, duplicate family preservation, case-insensitive lookup, rejection of binary paths/checksums/URLs, style and weight validation, variable axes, adapter invocation, mismatch rejection and unexpected adapter output. Together with the 13 face-resolution tests, the recorded isolated local harness contained 24 passing tests. Seven targeted Core Text bridge tests passed in a local Node.js 22.16.0 harness. Four platform-neutral Swift tests passed in a Linux source-mirror run; the Core Text-specific enumeration test is compiled out on Linux. Three Linux collector integration tests passed against a local source prototype. The exact final Linux branch revision and required Node.js 24.22.2 suite remain to be run. The DirectWrite C++ source and Windows adapter tests have been added, but no Windows SDK build or runtime test has been executed. These results do not prove a successful macOS Core Text build. Full platform parity and product packaging are still outstanding.
+The complete platform-neutral JavaScript verification suite passed on macOS with Node.js 24.22.2: 40 passed, 0 failed, 0 skipped. The macOS Core Text release build and three live native acceptance tests also passed on an owner Mac. The Linux Fontconfig collector passed its native build and all three integration tests on Debian GNU/Linux 13 with Fontconfig 2.15.0. The live collector reported 424 families and 2,529 faces and emitted no font paths, hashes or URLs. The focused Linux native test command used Node.js 22.16.0, so the full Linux `npm run verify` under Node.js 24.22.2 remains pending. The DirectWrite C++ source and corrected Windows test harness are present, but no Windows SDK build or runtime test has been executed. Full platform parity, product packaging and visual rendering remain outstanding.
 
 Remaining platform acceptance tests:
-- Build and run the Core Text collector on macOS, then build and run the Fontconfig collector against the exact final branch head on Linux.
+- Run the full Linux `npm run verify` suite with the required Node.js 24.22.2 runtime. The Linux Fontconfig native build and three live collector integration tests already pass.
 - Implement and verify Windows DirectWrite.
 - Discover installed system fonts on Windows, macOS and Linux without network access.
 - Preserve exact family/face names and identify duplicate family names with different faces.
