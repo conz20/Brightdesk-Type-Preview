@@ -450,15 +450,17 @@ std::string to_json(const std::vector<Family>& families) {
             output << "]}";
         }
         output << "]}";
-        if (output.tellp() < 0 ||
-            static_cast<size_t>(output.tellp()) > kMaximumJsonBytes) {
+        const std::streamoff position = static_cast<std::streamoff>(output.tellp());
+        if (position < 0 ||
+            static_cast<uint64_t>(position) > kMaximumJsonBytes) {
             throw std::runtime_error("DirectWrite JSON output exceeded the safety limit.");
         }
     }
 
     output << "]}\n";
-    if (output.tellp() < 0 ||
-        static_cast<size_t>(output.tellp()) > kMaximumJsonBytes) {
+    const std::streamoff position = static_cast<std::streamoff>(output.tellp());
+    if (position < 0 ||
+        static_cast<uint64_t>(position) > kMaximumJsonBytes) {
         throw std::runtime_error("DirectWrite JSON output exceeded the safety limit.");
     }
     return output.str();
