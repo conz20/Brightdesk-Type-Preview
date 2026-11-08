@@ -19,7 +19,8 @@ final class FontOutputContractTests: XCTestCase {
                             weight: 400,
                             italic: false,
                             oblique: false,
-                            axes: []
+                            axes: [],
+                            languages: nil
                         )
                     ]
                 )
