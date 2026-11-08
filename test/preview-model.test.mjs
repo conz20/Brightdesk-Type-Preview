@@ -112,4 +112,8 @@ test('rejects font asset paths that can escape or be reinterpreted by URL and Wi
     invalid.files[0].path = path;
     assert.throws(() => resolveFontFace(invalid), /contained local font asset path/i, path);
   }
+
+  const unicodeAndSpaces = structuredClone(font);
+  unicodeAndSpaces.files[0].path = 'assets/fonts/Noto Sans/日本語-Regular.woff2';
+  assert.equal(resolveFontFace(unicodeAndSpaces).file.path, 'assets/fonts/Noto Sans/日本語-Regular.woff2');
 });
