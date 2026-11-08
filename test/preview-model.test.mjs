@@ -104,7 +104,13 @@ test('rejects font asset paths that can escape or be reinterpreted by URL and Wi
     'assets/fonts/regular.woff2?download=1',
     'assets/fonts/regular.woff2#preview',
     'assets/fonts/regular.ttf:alternate.woff2',
-    'assets/fonts/regular.woff2\\u0000'
+    'assets/fonts/regular.woff2\\u0000',
+    'assets/fonts/CON/regular.woff2',
+    'assets/fonts/con.txt/regular.woff2',
+    'assets/fonts/COM1/regular.woff2',
+    'assets/fonts/LPT¹/regular.woff2',
+    'assets/fonts/folder./regular.woff2',
+    'assets/fonts/folder /regular.woff2'
   ];
 
   for (const path of unsafePaths) {
