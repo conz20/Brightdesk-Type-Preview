@@ -70,7 +70,7 @@ The native Swift package is in [native/macos-font-discovery](../native/macos-fon
 
 Core Text's normalized weight trait is converted to an approximate CSS weight only when no real `wght` axis is exposed. That value is explicitly an estimate; the actual axis default is used when a `wght` axis is present. Faces whose variable `wght` defaults cannot be represented exactly by the shared integer face contract are skipped rather than silently rounded.
 
-Run `npm run native:test:macos` and `npm run native:build:macos` on macOS. These commands are now available, but no successful macOS build/test is claimed yet.
+Run `npm run native:test:macos` and `npm run native:build:macos` on macOS. These commands are now available, but no successful macOS build/test is claimed yet. The helper is not yet added to the Suite or ten product packaging pipelines.
 
 ### Windows — next collector
 
@@ -120,7 +120,7 @@ Therefore:
 
 ## Acceptance tests
 
-The 11 JavaScript system-font tests cover provider/platform pairing, Microsoft-family record shape, duplicate family preservation, case-insensitive lookup, rejection of binary paths/checksums/URLs, style and weight validation, variable axes, adapter invocation, mismatch rejection and unexpected adapter output. Together with the 13 face-resolution tests, the recorded isolated local harness contained 24 passing tests. The new Swift package adds output-contract, axis-tag and weight-conversion unit tests plus a macOS-only real enumeration test; these Swift tests have not yet been run. This is not yet proof of a successful Core Text build or full cross-platform OS enumeration.
+The 11 JavaScript system-font tests cover provider/platform pairing, Microsoft-family record shape, duplicate family preservation, case-insensitive lookup, rejection of binary paths/checksums/URLs, style and weight validation, variable axes, adapter invocation, mismatch rejection and unexpected adapter output. Together with the 13 face-resolution tests, the recorded isolated local harness contained 24 passing tests. Seven additional targeted tests for the Core Text bridge passed in a local Node.js 22.16.0 harness. The Swift package's four platform-neutral tests passed in a Linux source-mirror run; the Core Text-specific enumeration test is compiled out on Linux. Neither result proves a successful macOS Core Text build. Full platform parity and product packaging are still outstanding.
 
 Remaining platform acceptance tests:
 - Discover installed system fonts on Windows, macOS and Linux without network access.
