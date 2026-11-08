@@ -172,8 +172,8 @@ private func normalizedFace(
         weight: weight,
         italic: italic,
         oblique: oblique,
-        axes: axes,
-        languages: languages?.isEmpty == false ? languages : nil
+        axes: axes.sorted { $0.tag < $1.tag },
+        languages: languages?.isEmpty == false ? Array(Set(languages ?? [])).sorted() : nil
     )
 }
 
@@ -187,7 +187,23 @@ public func enumerateSystemFonts() throws -> SystemFontCollection {
         throw DiscoveryError.collectionUnavailable
     }
 
+    // Process-scoped font registrations can include fonts bundled by an
+    // application. Exclude those so the result represents fonts available
+    // outside this process, not private app fonts.
+    let processRegistrations = CTFontManagerCopyRegisteredFontDescriptors(.process, true)
+    var processOnlyPostScriptNames = Set<String>()
+    for index in 0..<CFArrayGetCount(processRegistrations) {
+        guard let value = CFArrayGetValueAtIndex(processRegistrations, index) else {
+            continue
+        }
+        let descriptor = unsafeBitCast(value, to: CTFontDescriptor.self)
+        if let name = stringAttribute(descriptor, kCTFontNameAttribute) {
+            processOnlyPostScriptNames.insert(name)
+        }
+    }
+
     var groupedFaces: [String: [SystemFontFace]] = [:]
+    var seenFaces = Set<String>()
     let count = CFArrayGetCount(descriptors)
 
     for index in 0..<count {
@@ -201,8 +217,15 @@ public func enumerateSystemFonts() throws -> SystemFontCollection {
         ), !familyName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             continue
         }
-
-        let face = try normalizedFace(from: descriptor)
+        let postScriptName = stringAttribute(descriptor, kCTFontNameAttribute)
+        if let postScriptName, processOnlyPostScriptNames.contains(postScriptName) {
+            continue
+        }
+        let identity = familyName + "\u{1f}" + (postScriptName ?? familyName)
+        guard seenFaces.insert(identity).inserted,
+              let face = try? normalizedFace(from: descriptor) else {
+            continue
+        }
         groupedFaces[familyName, default: []].append(face)
     }
 
