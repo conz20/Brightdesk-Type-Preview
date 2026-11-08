@@ -93,3 +93,23 @@ test('rejects face identifiers outside the shared Brightdesk catalogue pattern',
   invalid.files[0].face.id = 'Regular Face';
   assert.throws(() => resolveFontFace(invalid), /face.id must use lowercase kebab-case/i);
 });
+
+test('rejects font asset paths that can escape or be reinterpreted by URL and Windows path handling', () => {
+  const unsafePaths = [
+    'assets/fonts/../private.woff2',
+    'assets/fonts/family//regular.woff2',
+    'assets/fonts/family/./regular.woff2',
+    'assets/fonts/%2e%2e/private.woff2',
+    'assets/fonts/family%2fprivate.woff2',
+    'assets/fonts/regular.woff2?download=1',
+    'assets/fonts/regular.woff2#preview',
+    'assets/fonts/regular.ttf:alternate.woff2',
+    'assets/fonts/regular.woff2\\u0000'
+  ];
+
+  for (const path of unsafePaths) {
+    const invalid = structuredClone(font);
+    invalid.files[0].path = path;
+    assert.throws(() => resolveFontFace(invalid), /contained local font asset path/i, path);
+  }
+});
