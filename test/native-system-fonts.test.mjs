@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLinuxFontconfigAdapter, createMacOSCoreTextAdapter, parseLinuxFontconfigOutput, parseMacOSCoreTextOutput } from '../src/native-system-fonts.mjs';
+import { createLinuxFontconfigAdapter, createMacOSCoreTextAdapter, createWindowsDirectWriteAdapter, parseLinuxFontconfigOutput, parseMacOSCoreTextOutput, parseWindowsDirectWriteOutput } from '../src/native-system-fonts.mjs';
 
 const validOutput = {
   source: 'system',
@@ -134,6 +134,64 @@ test('creates a fixed Linux Fontconfig adapter without shell configuration', () 
 test('rejects Linux helper paths outside the trusted resources directory', () => {
   assert.throws(() => createLinuxFontconfigAdapter({
     executablePath: '/tmp/other/brightdesk-fontconfig-discovery',
+    trustedResourceRoot: '/opt/brightdesk/resources'
+  }), /inside.*trusted/i);
+});
+
+const validWindowsOutput = {
+  source: 'system',
+  platform: 'windows',
+  provider: 'windows-directwrite',
+  families: [
+    {
+      familyName: 'Segoe UI Variable',
+      faces: [
+        {
+          faceName: 'Segoe UI Variable Text',
+          postScriptName: 'SegoeUIVariableText',
+          style: 'normal',
+          weight: 400,
+          italic: false,
+          oblique: false,
+          axes: [
+            { tag: 'wght', min: 300, default: 400, max: 700 },
+            { tag: 'opsz', min: 8, default: 12, max: 36 }
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+test('accepts the exact Windows DirectWrite output envelope', () => {
+  const result = parseWindowsDirectWriteOutput(JSON.stringify(validWindowsOutput));
+  assert.deepEqual(result, { families: validWindowsOutput.families });
+});
+
+test('rejects Windows native payloads from the wrong provider or with extra fields', () => {
+  assert.throws(() => parseWindowsDirectWriteOutput(JSON.stringify({
+    ...validWindowsOutput,
+    provider: 'remote-font-api'
+  })), /windows.*directwrite/i);
+  assert.throws(() => parseWindowsDirectWriteOutput(JSON.stringify({
+    ...validWindowsOutput,
+    fontFiles: ['C:\\\\Windows\\\\Fonts\\\\segoeui.ttf']
+  })), /unsupported.*field/i);
+});
+
+test('creates a fixed Windows DirectWrite adapter with a trusted executable path', () => {
+  const adapter = createWindowsDirectWriteAdapter({
+    executablePath: '/opt/brightdesk/resources/native/brightdesk-directwrite-discovery.exe',
+    trustedResourceRoot: '/opt/brightdesk/resources'
+  });
+  assert.equal(adapter.platform, 'windows');
+  assert.equal(adapter.provider, 'windows-directwrite');
+  assert.equal(typeof adapter.enumerate, 'function');
+});
+
+test('rejects Windows helper paths outside the trusted resource directory', () => {
+  assert.throws(() => createWindowsDirectWriteAdapter({
+    executablePath: '/tmp/other/brightdesk-directwrite-discovery.exe',
     trustedResourceRoot: '/opt/brightdesk/resources'
   }), /inside.*trusted/i);
 });
