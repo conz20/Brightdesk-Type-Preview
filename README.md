@@ -36,6 +36,10 @@ Shared, local-first typography preview contracts and font-face resolution for th
 
 Every consumed font file must include face-level style, numeric weight, italic/oblique flags and declared variable axes. Family-level style lists are not sufficient to select a real file. See [docs/font-face-metadata.md](docs/font-face-metadata.md). This is a consumer contract proposal pending adoption by Brightdesk-Fonts; the current Fonts PR schema does not yet expose those face fields.
 
+## Microsoft and locally installed fonts
+
+The current executable API resolves approved Brightdesk-bundled font records. Cross-platform discovery and preview of fonts already installed by Windows, macOS or Linux is a separate next milestone, specified in [docs/system-font-discovery.md](docs/system-font-discovery.md). Microsoft Windows and Office font families must be supported when present locally, but their font binaries must not be copied into Brightdesk or fetched from Office cloud fonts. The runtime must remain offline.
+
 ## API
 
 ```js
