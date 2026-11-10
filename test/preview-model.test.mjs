@@ -123,3 +123,13 @@ test('rejects font asset paths that can escape or be reinterpreted by URL and Wi
   unicodeAndSpaces.files[0].path = 'assets/fonts/Noto Sans/日本語-Regular.woff2';
   assert.equal(resolveFontFace(unicodeAndSpaces).file.path, 'assets/fonts/Noto Sans/日本語-Regular.woff2');
 });
+
+
+test('rejects remaining Windows-invalid and control characters in font asset paths', () => {
+  const invalidCharacters = ['<', '>', '"', '|', '*', String.fromCharCode(1), String.fromCharCode(127)];
+  for (const character of invalidCharacters) {
+    const invalid = structuredClone(font);
+    invalid.files[0].path = `assets/fonts/family${character}/regular.woff2`;
+    assert.throws(() => resolveFontFace(invalid), /contained local font asset path/i, String(character.charCodeAt(0)));
+  }
+});
