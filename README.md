@@ -2,7 +2,7 @@
 
 Shared, local-first typography preview contracts and font-face resolution for the ten Brightdesk products.
 
-> **Status:** Executable font-face resolution, preview-model validation and system-font adapter contracts are on a review branch. macOS Core Text native build/runtime acceptance passed on an owner Mac with Node.js 24.22.2. Linux Fontconfig native build/runtime acceptance and all three collector integration tests passed on Debian GNU/Linux 13 with Fontconfig 2.15.0; the focused native tests used the environment's Node.js 22.16.0, so the full Linux verification under the required Node.js 24.22.2 remains pending. Windows DirectWrite source and tests are present, but Windows SDK build/runtime acceptance remains pending. Product UI integration, packaging and visual verification remain outstanding.
+> **Status:** The shared local font-face resolver, renderer-neutral preview model and Windows/macOS/Linux system-font discovery implementations are now included on `main`. This is an internal Brightdesk engineering component, not an eleventh customer product. Product UI integration, installer packaging and visual acceptance remain outstanding. Historical platform checks are documented below; verify CI against the exact `main` commit before treating the implementation as fully accepted.
 
 ## Current implementation
 
@@ -110,3 +110,8 @@ Use Node.js **24.22.2**. Run `npm run verify` for the exact runtime check, synta
 ## Current implementation limits
 
 The adapter orchestration, normalisation and lookup have a 40-test JavaScript suite; that full suite passed on macOS with Node.js 24.22.2. The macOS Core Text collector release build and all three live native acceptance tests also passed on a Mac. The Linux Fontconfig collector builds cleanly with warnings-as-errors on Debian GNU/Linux 13, and all three live collector integration tests pass; the helper discovered 424 families and 2,529 faces. The focused Linux native tests used Node.js 22.16.0 because that is the available Linux environment, so the complete `npm run verify` using the required Node.js 24.22.2 remains outstanding on Linux. The Windows DirectWrite C++ source and corrected test harness are present, but no Windows SDK build or runtime test has been performed. The current tests do not prove browser rendering, visual fidelity, complex-script shaping, missing-glyph behaviour, accessibility or Windows/macOS/Linux parity. Product helper packaging and UI integration are also outstanding.
+
+
+## Architecture and acceptance gates
+
+See [docs/architecture.md](docs/architecture.md) for component responsibilities and local data flow, and [docs/validation-plan.md](docs/validation-plan.md) for platform evidence and remaining release gates.
