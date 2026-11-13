@@ -1,8 +1,12 @@
 # Per-file font-face metadata contract
 
-**Contract status:** Synchronized with the Brightdesk-Fonts catalogue v1 face contract on upstream PR #1 branch head `e1a206a4f4e06e17fe857bce9fc4b77dad1ad20d`. The Fonts PR remains open, draft and unmerged; this is a cross-PR hand-off, not a claim that the catalogue contract is on `main` yet.
+**Contract status:** Synchronized with Brightdesk-Fonts catalogue contract v1. Brightdesk-Fonts PR #1 was merged into `main` on 11 November 2026; the canonical schema and face-metadata contract are now on the upstream default branch.
 
-Canonical source: [Brightdesk-Fonts face metadata contract](https://github.com/conz20/Brightdesk-Fonts/blob/e1a206a4f4e06e17fe857bce9fc4b77dad1ad20d/docs/font-face-metadata.md) and [catalogue schema](https://github.com/conz20/Brightdesk-Fonts/blob/e1a206a4f4e06e17fe857bce9fc4b77dad1ad20d/catalogue.schema.json).
+Canonical source: [Brightdesk-Fonts face metadata contract](https://github.com/conz20/Brightdesk-Fonts/blob/main/docs/font-face-metadata.md) and [catalogue schema](https://github.com/conz20/Brightdesk-Fonts/blob/main/catalogue.schema.json).
+
+**Catalogue status:** [Brightdesk-Fonts `catalogue/fonts.json`](https://github.com/conz20/Brightdesk-Fonts/blob/main/catalogue/fonts.json) currently has an empty `fonts` array. The contract defines how future font records must be described; it does not approve or bundle any font binary.
+
+[Brightdesk-Fonts PR #3](https://github.com/conz20/Brightdesk-Fonts/pull/3) is a separate draft follow-up for stricter metadata and portable asset-path validation. It remains unmerged, so its proposed changes must not be described as part of the upstream `main` contract.
 
 Type Preview must select a concrete font file, not infer a face from a family-level list of styles. Every file record consumed by this API therefore includes explicit `face` metadata:
 

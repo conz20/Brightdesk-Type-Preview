@@ -1,19 +1,26 @@
 # Brightdesk Type Preview — Validation Plan
 
-**Status:** Acceptance checklist updated 13 November 2026. The implementation exists, but the evidence below distinguishes historical local results from exact-commit CI. No test result is assumed to apply to a later commit.
+**Status:** Acceptance checklist updated 13 November 2026. The implementation is merged into `main`; the evidence below distinguishes historical local results from exact-commit CI. No test result is assumed to apply to a later commit.
 
-## Recorded evidence and current gaps
+## Current main-branch snapshot
 
-The following results were recorded in the repository's PR #2 description. They are historical local results, not a current exact-main verification:
+- Implementation merge commit: [`3187b26eb7da8e581ea456f7180106ae1f033a33`](https://github.com/conz20/Brightdesk-Type-Preview/commit/3187b26eb7da8e581ea456f7180106ae1f033a33).
+- Its quality workflow run: [#43426580510](https://github.com/conz20/Brightdesk-Type-Preview/actions/runs/43426580510) was **queued** at the latest check recorded for this update. The only job, Node.js and macOS Core Text verification, was also queued. No successful exact-merge-commit CI result or commit status was available.
+- Pushing this README/documentation refresh to `main` triggers the same quality workflow for the new main commit. Check the [live workflow page](https://github.com/conz20/Brightdesk-Type-Preview/actions/workflows/quality.yml) for the latest run.
+
+## Recorded historical evidence and current gaps
+
+The following results were recorded in the merged PR #2 description. They are historical local results, not a current exact-main verification:
 
 | Area | Recorded result | Current limitation |
 | --- | --- | --- |
-| JavaScript contract suite | 40 tests passed on an owner Mac with Node.js 24.22.2 | The latest source head has not been re-run under this exact environment in GitHub Actions |
-| macOS Core Text | Release build and three live native acceptance tests passed on an owner Mac | This is not a new exact-merge-commit run |
+| JavaScript contract suite | 40 tests passed on an owner Mac with Node.js 24.22.2 | Re-run through GitHub Actions against the exact current `main` commit |
+| macOS Core Text | Release build and three live native acceptance tests passed on an owner Mac | Exact-current-commit CI evidence remains pending |
 | Linux Fontconfig | Release build and three live collector integration tests passed on Debian GNU/Linux 13 with Fontconfig 2.15.0 | Focused native tests used Node.js 22.16.0; full `npm run verify` under Node.js 24.22.2 remains pending |
 | Windows DirectWrite | Native source and integration test harness are present | Windows SDK build and live runtime acceptance have not been performed |
-| GitHub Actions | A private self-hosted macOS ARM64 quality workflow is defined with read-only contents permission and Node.js 24.22.2 | No successful exact-source-head run/status was visible before integration; check the new `main` commit's run separately |
+| GitHub Actions | Private self-hosted macOS ARM64 quality workflow is configured with read-only contents permission and Node.js 24.22.2 | Exact-merge-commit run was queued; no successful result is claimed |
 | Product integration | Renderer-neutral API and native collectors are implemented | Product UI, helper packaging, visual checks, accessibility and cross-platform rendering parity remain outstanding |
+| Brightdesk-Fonts contract | Face metadata contract v1 merged into Brightdesk-Fonts `main` with PR #1 | The catalogue is intentionally empty; follow-up metadata/path hardening PR #3 remains draft and unmerged |
 
 A successful historical run is not evidence for a later commit. Record the exact commit SHA, Node.js version, operating system, command and result for every new acceptance run.
 

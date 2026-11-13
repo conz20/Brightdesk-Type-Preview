@@ -1,117 +1,200 @@
 # Brightdesk Type Preview
 
-Shared, local-first typography preview contracts and font-face resolution for the ten Brightdesk products.
+Shared, local-first typography preview contracts and font-face resolution for the ten approved Brightdesk products: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
 
-> **Status:** The shared local font-face resolver, renderer-neutral preview model and Windows/macOS/Linux system-font discovery implementations are now included on `main`. This is an internal Brightdesk engineering component, not an eleventh customer product. Product UI integration, installer packaging and visual acceptance remain outstanding. Historical platform checks are documented below; verify CI against the exact `main` commit before treating the implementation as fully accepted.
+> **Current status — 13 November 2026:** The implementation foundation was merged into `main` in [PR #2](https://github.com/conz20/Brightdesk-Type-Preview/pull/2). Merge commit: [`3187b26`](https://github.com/conz20/Brightdesk-Type-Preview/commit/3187b26eb7da8e581ea456f7180106ae1f033a33). This is an internal engineering component, not an eleventh customer product. Product UI integration, native helper packaging and visual/accessibility acceptance are still outstanding.
+
+> **CI status:** The quality workflow for the implementation merge commit was **queued**, not passed, at the latest check recorded here: [run #43426580510](https://github.com/conz20/Brightdesk-Type-Preview/actions/runs/43426580510). This README update also triggers the `main` push workflow. Check the [live Actions page](https://github.com/conz20/Brightdesk-Type-Preview/actions/workflows/quality.yml) for the newest commit and result. No successful exact-current-main CI run is claimed here.
+
+## What this repository does
+
+Brightdesk Type Preview provides the shared local contract for selecting a real font face and preparing typography settings for a product's existing local renderer.
+
+It currently provides:
+
+- A renderer-neutral preview model for specimen text, display size, family, style, numeric weight and variable-font axes.
+- Per-file face validation, including a stable face ID, style, weight, italic/oblique flags and declared OpenType axis ranges.
+- Static-face selection and variable-face resolution, with explicit style and weight fallback warnings.
+- Validation of requested axis values, specimen length, preview size, supported file formats, SHA-256 metadata and contained local asset paths.
+- Safe CSS family-name escaping before a preview model is returned.
+- A shared normalisation and lookup API for locally installed operating-system font metadata.
+- Secure orchestration for supplied native helpers, including trusted-resource-path checks, execution without a shell, bounded runtime/output and strict validation of returned metadata.
+- Native system-font collectors for Windows DirectWrite, macOS Core Text and Linux Fontconfig.
+
+The product uses the existing local Electron renderer to display live text. Type Preview itself does not rasterise specimens, export preview images, start a server or provide a remote rendering service.
 
 ## Current implementation
 
-- Resolve the exact local font file from explicit per-file face metadata.
-- Select static faces by style and numeric weight, or variable faces through declared OpenType axis ranges.
-- Return explicit style/weight fallback warnings instead of silently guessing.
-- Validate requested axes, specimen length and preview size before handing a renderer-neutral model to an Electron product.
-- Escape family names before placing them in a CSS font-family string.
-- Run a supplied local DirectWrite, CoreText or Fontconfig adapter through one validated discovery entry point.
-- Include a native macOS Core Text command that enumerates available session fonts, excludes process-only font registrations, and emits the shared JSON contract.
-- Include a native Linux Fontconfig command that enumerates configured system faces and emits the same JSON contract without returning file paths or hashes.
-- Include a native Windows DirectWrite command that enumerates local system faces, excludes non-local/downloadable fonts, and reads variable-axis ranges/defaults where DirectWrite exposes them.
-- Normalise family and face metadata returned by local platform adapters.
-- Preserve duplicate installed family records and exact OS-reported names.
-- Keep operating-system fonts separate from Brightdesk-bundled fonts; reject file paths, checksums and URLs in system-font records.
-- Use the existing local Electron renderer for live text previews. The native collectors call the macOS Core Text frameworks, Linux system Fontconfig library or Windows DirectWrite APIs; no hosted font service or third-party font SDK is introduced.
+### Font-face resolution and preview model
 
-## Permanent customer requirements
+The public API exports:
 
-- Previewing uses fonts and metadata already installed or bundled through official Brightdesk distribution and works offline.
-- No hosted preview server, local network listener, third-party font API, remote rendering, remote font catalogue, customer accounts, telemetry, cloud cache or Brightdesk-Services dependency.
-- Never upload specimen text, document content, font files or preview output to a remote service.
-- The only permitted customer-facing internet activity remains official Brightdesk Suite/product updates and official Brightdesk-controlled language-resource updates.
-- Do not inspect, rewrite or migrate customer documents to generate previews.
+- `resolveFontFace(fontRecord, options)`
+- `createPreviewModel({ font, text, sizePx, style, weight, axes })`
 
-## Repository boundaries
+The resolver selects a concrete file record using explicit per-file metadata. It does not guess a face from a family-level list of styles. Variable axes must be declared and requested values must remain inside their declared ranges.
 
-| Repository | Owns |
-| --- | --- |
-| Brightdesk-Fonts | Approved font catalogue, font assets, source provenance and authoritative licence/integrity records |
-| **Brightdesk-Type-Preview** | Preview contracts, local font-face selection, system-font adapter contract and metadata normalisation, preview model and preview-specific tests |
-| Brightdesk-Design-System | Shared preview controls and typography UI components |
-| Brightdesk-Engine | Native primitives only after a measured need and separate review |
-| Ten product repositories | Product-specific placement and workflows; no competing preview generator |
-| Brightdesk-Services | Optional owner-operated infrastructure; never a customer preview dependency |
+The preview model returns the resolved font/face identity, local asset path, specimen text and size, CSS settings, axis settings and any fallback warnings. It does not open, parse, install or verify font binaries. The consuming product must load the file from a trusted local catalogue/installation path after Brightdesk-Fonts has verified the file and its licence.
 
-## Font metadata contract
+### Installed system fonts
 
-Every consumed bundled font file must include face-level style, numeric weight, italic/oblique flags and declared variable axes. Family-level style lists are not sufficient to select a real file. See [docs/font-face-metadata.md](docs/font-face-metadata.md). The matching Brightdesk-Fonts schema and verifier are present on its upstream draft PR branch; the cross-repository contract is not yet merged into either repository's `main` branch.
+The system-font API exports:
 
-## Microsoft and locally installed fonts
+- `discoverSystemFonts(adapter)`
+- `normalizeSystemFontCollection(input)`
+- `findSystemFontFamilies(collection, familyName)`
+- `createMacOSCoreTextAdapter(options)`
+- `createLinuxFontconfigAdapter(options)`
+- `createWindowsDirectWriteAdapter(options)`
 
-Microsoft Windows and Office font families must be supported when present locally, but their font binaries must not be copied into Brightdesk or fetched from Office cloud fonts. The runtime must remain offline.
+The native collectors use the operating system's local font facilities:
 
-The executable system-font API exports `discoverSystemFonts`, `normalizeSystemFontCollection` and `findSystemFontFamilies`. The macOS bridge also exports `createMacOSCoreTextAdapter`, which executes the packaged helper only from an explicitly trusted resources directory. The normaliser validates returned records, and lookup preserves duplicate family records and exact OS names. The Core Text helper has passed a real macOS release build and three live native acceptance tests on an owner Mac; adding it to the Suite and ten product packaging pipelines remains outstanding. The Linux Fontconfig helper has passed a native release build and all three collector integration tests on Debian GNU/Linux 13 with Fontconfig 2.15.0, discovering 424 families and 2,529 faces without returning font paths, hashes or URLs. The focused Linux native tests ran with Node.js 22.16.0 in the available environment; the complete Linux verification using the required Node.js 24.22.2 remains pending. Windows DirectWrite is present under [native/windows-font-discovery](native/windows-font-discovery/README.md), including its secure helper bridge and corrected test harness, but still needs a Windows SDK build and live runtime test. See [docs/system-font-discovery.md](docs/system-font-discovery.md).
+| Platform | Native collector | Current acceptance status |
+| --- | --- | --- |
+| macOS | Core Text | Historical owner-Mac release build and three live native acceptance tests passed; current merge commit still needs its exact-head workflow result |
+| Linux | Fontconfig | Historical Debian GNU/Linux 13 release build and three collector tests passed; the focused native run used Node.js 22.16.0, so full verification with Node.js 24.22.2 remains pending |
+| Windows | DirectWrite | Native source and integration test harness are present; Windows SDK build and live runtime acceptance remain pending |
 
-## API
+System-font records expose family and face metadata only. They do not expose font file paths, URLs, binaries or checksums. Duplicate family records and exact operating-system names are preserved.
+
+See [docs/system-font-discovery.md](docs/system-font-discovery.md) and the platform-specific READMEs under [native/](native/).
+
+## Font catalogue hand-off
+
+[Brightdesk-Fonts PR #1](https://github.com/conz20/Brightdesk-Fonts/pull/1), which introduced the licence-aware catalogue and per-file face metadata contract, was merged into [Brightdesk-Fonts `main`](https://github.com/conz20/Brightdesk-Fonts/tree/main) on 11 November 2026. The canonical contract and schema are now on that repository's default branch:
+
+- [Brightdesk-Fonts face metadata contract](https://github.com/conz20/Brightdesk-Fonts/blob/main/docs/font-face-metadata.md)
+- [Brightdesk-Fonts catalogue schema](https://github.com/conz20/Brightdesk-Fonts/blob/main/catalogue.schema.json)
+- [Brightdesk-Fonts current catalogue](https://github.com/conz20/Brightdesk-Fonts/blob/main/catalogue/fonts.json)
+
+The catalogue currently contains **zero font families**. No font binary, font licence or redistribution approval is implied by this Type Preview implementation. Do not bundle a font until its source, exact licence, redistribution and embedding permissions, file integrity and product use have all been reviewed.
+
+[Brightdesk-Fonts PR #3](https://github.com/conz20/Brightdesk-Fonts/pull/3) is a separate draft follow-up for stricter metadata and portable asset-path validation. Its exact-head Node.js 24.22.2 workflow reported 21 passing tests, but the PR remains unmerged. Those changes are not represented as part of Brightdesk-Fonts `main` yet.
+
+This repository keeps a local copy of the face contract in [docs/font-face-metadata.md](docs/font-face-metadata.md). Brightdesk-Fonts remains authoritative for font identity, asset paths, checksums, provenance and licence evidence.
+
+## API example
+
+The `fontRecord` below must come from the trusted, locally available Brightdesk-Fonts catalogue after that catalogue and its assets have passed verification.
 
 ```js
 import {
-  createLinuxFontconfigAdapter,
-  createMacOSCoreTextAdapter,
-  createWindowsDirectWriteAdapter,
   createPreviewModel,
-  discoverSystemFonts,
-  findSystemFontFamilies,
-  normalizeSystemFontCollection,
   resolveFontFace
 } from 'brightdesk-type-preview';
 
-const resolved = resolveFontFace(fontRecord, {
+const options = {
   style: 'normal',
   weight: 650,
   axes: { wdth: 95 }
-});
+};
+
+const resolved = resolveFontFace(fontRecord, options);
 
 const preview = createPreviewModel({
   font: fontRecord,
   text: 'Brightdesk typography preview',
   sizePx: 32,
-  style: 'normal',
-  weight: 650,
-  axes: { wdth: 95 }
+  ...options
 });
 
-// These absolute paths come from the product's trusted app-resource layout.
-const macAdapter = createMacOSCoreTextAdapter({
+// Apply preview.css and preview.specimen using the product's
+// existing local renderer. Type Preview does not render remotely.
+```
+
+For system-font discovery, pass the platform adapter created for the trusted, packaged native helper:
+
+```js
+import {
+  createMacOSCoreTextAdapter,
+  discoverSystemFonts,
+  findSystemFontFamilies
+} from 'brightdesk-type-preview';
+
+const adapter = createMacOSCoreTextAdapter({
   executablePath: bundledHelperPath,
   trustedResourceRoot: bundledNativeRoot
 });
-const systemFonts = await discoverSystemFonts(macAdapter);
-const aptosFaces = findSystemFontFamilies(systemFonts, 'Aptos');
 
-// Linux uses the locally installed Fontconfig runtime library.
-const linuxAdapter = createLinuxFontconfigAdapter({
-  executablePath: bundledLinuxHelperPath,
-  trustedResourceRoot: bundledLinuxNativeRoot
-});
-const linuxFonts = await discoverSystemFonts(linuxAdapter);
-
-// Windows uses the local DirectWrite system font collection.
-const windowsAdapter = createWindowsDirectWriteAdapter({
-  executablePath: bundledWindowsHelperPath,
-  trustedResourceRoot: bundledWindowsNativeRoot
-});
-const windowsFonts = await discoverSystemFonts(windowsAdapter);
+const installedFonts = await discoverSystemFonts(adapter);
+const aptosFaces = findSystemFontFamilies(installedFonts, 'Aptos');
 ```
 
-The bundled-font API validates metadata and returns a renderer-neutral model; it does not load or parse font binaries. The system-font API invokes only the supplied adapter, validates its returned metadata, and does not itself open font files, install fonts or make network requests. Native adapter implementations must use the OS font APIs and remain local/offline.
+Linux and Windows use the corresponding `createLinuxFontconfigAdapter` and `createWindowsDirectWriteAdapter` exports. The absolute helper paths must come from the product's trusted application-resource layout.
 
-## Toolchain and verification
+## Toolchain and commands
 
-Use Node.js **24.22.2**. Run `npm run verify` for the exact runtime check, syntax validation and JavaScript tests. On macOS, run `npm run native:test:macos` and `npm run native:build:macos` for Core Text. On Linux, run `npm run native:test:linux` and `npm run native:build:linux` for Fontconfig. On Windows, run `npm run native:test:windows` to build with CMake/Visual Studio and run the DirectWrite integration tests. No third-party package dependencies or font files are included or redistributed by this repository.
+Use **Node.js 24.22.2**. The package is version **0.1.0** and marked private; it is not a public npm package.
 
-## Current implementation limits
+Run from the repository root:
 
-The adapter orchestration, normalisation and lookup have a 40-test JavaScript suite; that full suite passed on macOS with Node.js 24.22.2. The macOS Core Text collector release build and all three live native acceptance tests also passed on a Mac. The Linux Fontconfig collector builds cleanly with warnings-as-errors on Debian GNU/Linux 13, and all three live collector integration tests pass; the helper discovered 424 families and 2,529 faces. The focused Linux native tests used Node.js 22.16.0 because that is the available Linux environment, so the complete `npm run verify` using the required Node.js 24.22.2 remains outstanding on Linux. The Windows DirectWrite C++ source and corrected test harness are present, but no Windows SDK build or runtime test has been performed. The current tests do not prove browser rendering, visual fidelity, complex-script shaping, missing-glyph behaviour, accessibility or Windows/macOS/Linux parity. Product helper packaging and UI integration are also outstanding.
+```sh
+npm ci --no-audit --no-fund
+npm run check:node
+npm run check
+npm test
+npm run verify
+```
 
+Platform-specific native checks:
 
-## Architecture and acceptance gates
+```sh
+# macOS — Core Text
+npm run native:build:macos
+npm run native:test:macos
 
-See [docs/architecture.md](docs/architecture.md) for component responsibilities and local data flow, and [docs/validation-plan.md](docs/validation-plan.md) for platform evidence and remaining release gates.
+# Linux — Fontconfig
+npm run native:build:linux
+npm run native:test:linux
+
+# Windows — DirectWrite (builds with CMake/Visual Studio, then tests)
+npm run native:test:windows
+```
+
+The [quality workflow](.github/workflows/quality.yml) runs on the repository's private self-hosted macOS ARM64 runner. It uses read-only `contents: read` permission, immutable action pins, Node.js 24.22.2 and no persisted checkout credentials or paid GitHub-hosted runner. It runs `npm run verify`, builds the macOS Core Text helper and runs the live Core Text collector tests. The workflow is not a substitute for native Linux and Windows acceptance.
+
+## Verification status
+
+The following results are historical local evidence recorded in PR #2. They do not establish that the later merge commit or current `main` head has passed:
+
+| Check | Recorded result | Still required |
+| --- | --- | --- |
+| JavaScript contract suite | 40 tests passed on an owner Mac with Node.js 24.22.2 | Re-run on the exact current `main` commit through the quality workflow |
+| macOS Core Text | Release build and all three live native acceptance tests passed on an owner Mac | Exact-current-commit CI evidence |
+| Linux Fontconfig | Release build and all three collector tests passed on Debian GNU/Linux 13 with Fontconfig 2.15.0 | Full `npm run verify` under Node.js 24.22.2 |
+| Windows DirectWrite | Native source and test harness are present | Windows SDK build and live runtime acceptance |
+| Product rendering | Renderer-neutral model is implemented | Real product integration, visual/browser checks and platform rendering comparison |
+| Accessibility | Requirements are documented | Keyboard, screen-reader, high-contrast and scaling acceptance in the consuming product |
+
+The current merge-commit workflow run is linked at the top of this README. It was queued at the last check, so no green result is claimed. A successful historical test run must never be described as a pass for a later commit.
+
+## Remaining work
+
+1. Obtain a successful quality workflow result for the current `main` head.
+2. Complete Linux verification with Node.js 24.22.2.
+3. Build and run DirectWrite on a real supported Windows SDK/runtime environment.
+4. Package the approved native helpers into Brightdesk's trusted application-resource layout.
+5. Integrate one product behind a narrow adapter and pass consumer contract tests before expanding to the other nine.
+6. Complete visual, browser, accessibility, multilingual shaping, missing-glyph and cross-platform rendering acceptance.
+
+## Permanent customer and privacy boundaries
+
+- Previewing uses fonts already installed locally or fonts approved for official Brightdesk distribution. It must remain usable offline.
+- Never upload specimen text, document content, font files or preview output.
+- No hosted preview server, local network listener, third-party font API, remote rendering, remote font catalogue, cloud cache or Brightdesk-Services runtime dependency.
+- No customer accounts, sign-in, profiles, subscriptions, telemetry, analytics or advertising.
+- Do not inspect, rewrite or migrate customer documents to generate previews.
+- Microsoft Windows and Office fonts are supported only when installed locally. Do not copy Microsoft font binaries into Brightdesk or fetch Office cloud fonts.
+- This repository does not bundle or redistribute font binaries. Brightdesk-Fonts owns the catalogue, provenance, licence and integrity evidence.
+- The only permitted customer-facing internet activity remains official Brightdesk Suite/product updates and official Brightdesk-controlled language-resource updates.
+
+## Repository boundaries
+
+| Repository | Responsibility |
+| --- | --- |
+| Brightdesk-Fonts | Authoritative font catalogue, font assets, provenance, checksums and licence/redistribution evidence |
+| **Brightdesk-Type-Preview** | Preview contracts, local face resolution, system-font metadata adapters, preview model and preview-specific tests |
+| Brightdesk-Design-System | Shared typography-preview controls and visual components |
+| Brightdesk-Engine | Native primitives only when a measured requirement and separate review justify them |
+| Ten approved product repositories | Product-specific placement and workflows; no competing preview engine |
+| Brightdesk-Services | Optional owner-operated infrastructure; never a customer preview dependency |
