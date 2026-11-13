@@ -41,6 +41,9 @@ function parseNativeOutput(stdout, { platform, provider, label }) {
   if (typeof stdout !== 'string' || stdout.trim().length === 0) {
     fail(`the ${label} helper returned empty output.`);
   }
+  if (Buffer.byteLength(stdout, 'utf8') > MAX_OUTPUT_BYTES) {
+    fail(`the ${label} helper output exceeds the 16 MiB safety limit.`);
+  }
 
   let payload;
   try {
