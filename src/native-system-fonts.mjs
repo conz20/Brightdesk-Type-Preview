@@ -3,6 +3,7 @@ import { constants } from 'node:fs';
 import { access, realpath, stat } from 'node:fs/promises';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
+import { normalizeSystemFontCollection } from './system-fonts.mjs';
 
 const executeFile = promisify(execFile);
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
@@ -61,7 +62,14 @@ function parseNativeOutput(stdout, { platform, provider, label }) {
     fail(`the ${label} helper result families field must be an array.`);
   }
 
-  return { families: payload.families };
+  // Validate each family and face here, not only in discoverSystemFonts().
+  // Adapter callers must never receive unchecked paths, hashes or extra fields.
+  const normalized = normalizeSystemFontCollection({
+    platform,
+    provider,
+    families: payload.families
+  });
+  return { families: normalized.families };
 }
 
 /** Validate the fixed JSON envelope emitted by the native macOS helper. */
