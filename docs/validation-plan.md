@@ -1,6 +1,21 @@
 # Brightdesk Type Preview — Validation Plan
 
-**Status:** Planned gates. None of these implementation checks have run because the generator is not implemented yet.
+**Status:** Acceptance checklist updated 13 November 2026. The implementation exists, but the evidence below distinguishes historical local results from exact-commit CI. No test result is assumed to apply to a later commit.
+
+## Recorded evidence and current gaps
+
+The following results were recorded in the repository's PR #2 description. They are historical local results, not a current exact-main verification:
+
+| Area | Recorded result | Current limitation |
+| --- | --- | --- |
+| JavaScript contract suite | 40 tests passed on an owner Mac with Node.js 24.22.2 | The latest source head has not been re-run under this exact environment in GitHub Actions |
+| macOS Core Text | Release build and three live native acceptance tests passed on an owner Mac | This is not a new exact-merge-commit run |
+| Linux Fontconfig | Release build and three live collector integration tests passed on Debian GNU/Linux 13 with Fontconfig 2.15.0 | Focused native tests used Node.js 22.16.0; full `npm run verify` under Node.js 24.22.2 remains pending |
+| Windows DirectWrite | Native source and integration test harness are present | Windows SDK build and live runtime acceptance have not been performed |
+| GitHub Actions | A private self-hosted macOS ARM64 quality workflow is defined with read-only contents permission and Node.js 24.22.2 | No successful exact-source-head run/status was visible before integration; check the new `main` commit's run separately |
+| Product integration | Renderer-neutral API and native collectors are implemented | Product UI, helper packaging, visual checks, accessibility and cross-platform rendering parity remain outstanding |
+
+A successful historical run is not evidence for a later commit. Record the exact commit SHA, Node.js version, operating system, command and result for every new acceptance run.
 
 ## Repository and policy checks
 

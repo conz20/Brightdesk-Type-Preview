@@ -1,6 +1,6 @@
 # Brightdesk Type Preview — Architecture
 
-**Status:** Proposed design for review. No runtime implementation is present yet.
+**Status:** Implementation foundation present. Updated 13 November 2026. The repository now contains executable font-face resolution and a renderer-neutral preview-model API, system-font metadata normalisation and adapter orchestration, and native collectors for Windows DirectWrite, macOS Core Text and Linux Fontconfig. Product UI integration, packaging and complete cross-platform acceptance remain outstanding.
 
 ## 1. Design goals
 
@@ -24,8 +24,8 @@ Brightdesk product
              ├── Resolve approved local font metadata/assets
              │       └── Brightdesk-Fonts
              ├── Select a supported local rendering adapter
-             ├── Generate specimen / comparison output
-             └── Optional bounded, device-local cache
+             ├── Return a validated, renderer-neutral preview model
+             └── Let the product's local renderer display the specimen
 ```
 
 The preview API should run in-process or in an appropriately isolated local worker. It must not start a network server, open a listening port, or depend on Brightdesk-Services. Any future process boundary must use a documented local IPC contract and must not expose a customer network endpoint.
@@ -41,9 +41,9 @@ The preview API should run in-process or in an appropriately isolated local work
 
 Avoid dependency cycles. The initial integration should be one product behind an adapter, followed by contract tests before wider adoption.
 
-## 4. Preview contract — candidate shape
+## 4. Preview contract — implemented API
 
-The first API should be small and versioned. The following fields are a design proposal, not an implemented or frozen interface.
+The package exposes `resolveFontFace(fontRecord, options)` and `createPreviewModel({ font, text, sizePx, style, weight, axes })`. The result is renderer-neutral and versioned with `apiVersion: 1`; it includes resolved family, face and file identity, specimen text and size, CSS settings, axis settings and explicit fallback warnings. The implementation validates per-file metadata and bounded local asset paths but does not open, parse, install or load font binaries. The consuming product obtains an approved local font file through the trusted Brightdesk-Fonts catalogue and applies the model using its local renderer.
 
 ### Request
 
@@ -66,7 +66,7 @@ The API must not return remote URLs or require a server-side identifier. Do not 
 
 ## 5. Rendering strategy decision
 
-Do not select a renderer or output format by assumption. Compare at least:
+[ADR 0001](decisions/0001-live-text-preview.md) records the first implementation decision: use the existing Electron renderer for live local text previews. Type Preview returns validated CSS and font-face settings; the product renderer applies them to local text. This repository does not rasterize specimens, export preview images or start a preview server. Reconsider generated raster/vector output only when a concrete product workflow requires persistent thumbnails, export or gallery performance. Any future path must retain the local/offline and licensing boundaries.
 
 - Live text rendering through the existing Electron/browser rendering path.
 - Generated raster/vector specimens where static previews or thumbnails are genuinely needed.
@@ -97,13 +97,13 @@ Caching is optional and must not become a correctness dependency.
 - Do not execute embedded code or invoke external applications to render a font.
 - Preserve existing fonts, documents and customer settings. Preview cleanup may remove only its own generated cache files.
 
-## 8. Rollout
+## 8. Rollout and remaining work
 
-1. Review this ownership and offline architecture.
-2. Agree the font metadata hand-off with Brightdesk-Fonts.
-3. Benchmark candidate renderers and record the decision.
-4. Define the versioned API and write contract tests first.
-5. Implement one local preview path and run focused tests.
-6. Verify Node.js 24.22.2 and supported platform behaviour.
-7. Integrate one consumer behind an adapter; do not migrate all ten products at once.
-8. Add shared UI and expand to the remaining products only after consumer contract tests pass.
+1. **Ownership and offline boundaries:** documented in this repository.
+2. **Font metadata hand-off:** the per-file face contract is implemented here and references the upstream Brightdesk-Fonts draft; the cross-repository contract still needs review and merge.
+3. **Renderer decision:** recorded in ADR 0001; live local text is the first path.
+4. **Preview contract:** implemented in `src/preview-model.mjs` with JavaScript regression tests.
+5. **System-font discovery:** normalisation, trusted helper orchestration and native source are present for all three operating systems. Windows SDK/runtime acceptance is still pending.
+6. **Verification:** the full Linux verification under Node.js 24.22.2 and exact-main CI evidence remain outstanding; see [the validation plan](validation-plan.md).
+7. **Product integration:** package the approved helpers and integrate one product behind a narrow adapter before expanding to the remaining nine.
+8. **Visual and accessibility acceptance:** verify actual rendering, keyboard and screen-reader behaviour, scaling, script coverage and platform parity before claiming product readiness.
