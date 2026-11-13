@@ -203,3 +203,27 @@ test('does not attempt to launch the Windows collector on a non-Windows host', {
   });
   await assert.rejects(adapter.enumerate(), /Windows/i);
 });
+
+
+test('validates nested native font metadata before exposing parsed system results', () => {
+  const withPath = structuredClone(validOutput);
+  withPath.families[0].faces[0].path = '/Users/example/Library/Fonts/font.ttf';
+  assert.throws(
+    () => parseMacOSCoreTextOutput(JSON.stringify(withPath)),
+    /unsupported face field: path/i
+  );
+
+  const withChecksum = structuredClone(validOutput);
+  withChecksum.families[0].faces[0].sha256 = 'a'.repeat(64);
+  assert.throws(
+    () => parseMacOSCoreTextOutput(JSON.stringify(withChecksum)),
+    /unsupported face field: sha256/i
+  );
+
+  const malformed = structuredClone(validOutput);
+  malformed.families[0].faces = [];
+  assert.throws(
+    () => parseMacOSCoreTextOutput(JSON.stringify(malformed)),
+    /at least one installed face/i
+  );
+});
