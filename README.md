@@ -4,7 +4,7 @@ Shared, local-first typography preview contracts and font-face resolution for th
 
 > **Current status — 13 November 2026:** The implementation foundation was merged into `main` in [PR #2](https://github.com/conz20/Brightdesk-Type-Preview/pull/2). Merge commit: [`3187b26`](https://github.com/conz20/Brightdesk-Type-Preview/commit/3187b26eb7da8e581ea456f7180106ae1f033a33). This is an internal engineering component, not an eleventh customer product. Product UI integration, native helper packaging and visual/accessibility acceptance are still outstanding.
 
-> **CI status:** The quality workflow for the implementation merge commit was **queued**, not passed, at the latest check recorded here: [run #43426580510](https://github.com/conz20/Brightdesk-Type-Preview/actions/runs/43426580510). This README update also triggers the `main` push workflow. Check the [live Actions page](https://github.com/conz20/Brightdesk-Type-Preview/actions/workflows/quality.yml) for the newest commit and result. No successful exact-current-main CI run is claimed here.
+> **CI status — 20 November 2026:** The current `main` head is `e0fcd220fd92bb67117693d8d1c3619d9cfd70a1`. Its exact-head quality run [#43427447882](https://github.com/conz20/Brightdesk-Type-Preview/actions/runs/43427447882) was **cancelled**; job `132449435441` executed no steps. The earlier queued run [#43426580510](https://github.com/conz20/Brightdesk-Type-Preview/actions/runs/43426580510) is not a pass. No successful exact-current-main CI run is available.
 
 ## What this repository does
 
@@ -166,7 +166,7 @@ The following results are historical local evidence recorded in PR #2. They do n
 | Product rendering | Renderer-neutral model is implemented | Real product integration, visual/browser checks and platform rendering comparison |
 | Accessibility | Requirements are documented | Keyboard, screen-reader, high-contrast and scaling acceptance in the consuming product |
 
-The current merge-commit workflow run is linked at the top of this README. It was queued at the last check, so no green result is claimed. A successful historical test run must never be described as a pass for a later commit.
+The exact-current-main workflow was cancelled before any steps ran (run `43427447882`, job `132449435441`). No green result is claimed. Historical local tests and earlier-commit evidence must not be described as a pass for the current main commit.
 
 ## Remaining work
 
