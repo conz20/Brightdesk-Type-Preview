@@ -64,32 +64,52 @@ test('creates a bounded local preview view model and escapes the family name for
 });
 
 
-test('resolves the first Brightdesk-Fonts Inter variable catalogue record without renaming it', () => {
+test('resolves both official Inter variable faces without renaming the family', () => {
   const inter = {
     id: 'inter',
     family: 'Inter',
-    files: [{
-      path: 'assets/fonts/inter/Inter[opsz,wght].ttf',
-      format: 'ttf',
-      sha256: '29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031',
-      face: {
-        id: 'inter-variable-normal', style: 'normal', weight: 400,
-        italic: false, oblique: false,
-        axes: [
-          { tag: 'opsz', min: 14, default: 14, max: 32 },
-          { tag: 'wght', min: 100, default: 400, max: 900 }
-        ]
+    files: [
+      {
+        path: 'assets/fonts/inter/Inter[opsz,wght].ttf',
+        format: 'ttf',
+        sha256: '29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031',
+        face: {
+          id: 'inter-variable-normal', style: 'normal', weight: 400,
+          italic: false, oblique: false,
+          axes: [
+            { tag: 'opsz', min: 14, default: 14, max: 32 },
+            { tag: 'wght', min: 100, default: 400, max: 900 }
+          ]
+        }
+      },
+      {
+        path: 'assets/fonts/inter/Inter-Italic[opsz,wght].ttf',
+        format: 'ttf',
+        sha256: 'acd98e64795781b2058f07b18475e0ecee2a0fe2b42a49e2f9e37d0d6bf66ce6',
+        face: {
+          id: 'inter-variable-italic', style: 'italic', weight: 400,
+          italic: true, oblique: false,
+          axes: [
+            { tag: 'opsz', min: 14, default: 14, max: 32 },
+            { tag: 'wght', min: 100, default: 400, max: 900 }
+          ]
+        }
       }
-    }]
+    ]
   };
 
-  const result = createPreviewModel({ font: inter, text: 'Brightdesk Inter preview', sizePx: 24, weight: 650, axes: { opsz: 18 } });
+  const normal = createPreviewModel({ font: inter, text: 'Brightdesk Inter preview', sizePx: 24, weight: 650, axes: { opsz: 18 } });
+  const italic = resolveFontFace(inter, { style: 'italic', weight: 650, axes: { opsz: 18 } });
 
-  assert.equal(result.font.family, 'Inter');
-  assert.equal(result.css.fontFamily, '"Inter", sans-serif');
-  assert.equal(result.css.fontWeight, 650);
-  assert.deepEqual(result.axes, { opsz: 18, wght: 650 });
-  assert.equal(result.font.file, 'assets/fonts/inter/Inter[opsz,wght].ttf');
+  assert.equal(normal.font.family, 'Inter');
+  assert.equal(normal.css.fontFamily, '"Inter", sans-serif');
+  assert.equal(normal.css.fontWeight, 650);
+  assert.deepEqual(normal.axes, { opsz: 18, wght: 650 });
+  assert.equal(normal.font.file, 'assets/fonts/inter/Inter[opsz,wght].ttf');
+  assert.equal(italic.face.id, 'inter-variable-italic');
+  assert.equal(italic.style, 'italic');
+  assert.equal(italic.weight, 650);
+  assert.deepEqual(italic.axes, { opsz: 18, wght: 650 });
 });
 
 test('rejects invalid preview sizes and oversized specimen text', () => {
