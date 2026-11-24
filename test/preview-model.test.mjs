@@ -63,6 +63,35 @@ test('creates a bounded local preview view model and escapes the family name for
   assert.equal(result.css.fontWeight, 400);
 });
 
+
+test('resolves the first Brightdesk-Fonts Inter variable catalogue record without renaming it', () => {
+  const inter = {
+    id: 'inter',
+    family: 'Inter',
+    files: [{
+      path: 'assets/fonts/inter/Inter[opsz,wght].ttf',
+      format: 'ttf',
+      sha256: '29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031',
+      face: {
+        id: 'inter-variable-normal', style: 'normal', weight: 400,
+        italic: false, oblique: false,
+        axes: [
+          { tag: 'opsz', min: 14, default: 14, max: 32 },
+          { tag: 'wght', min: 100, default: 400, max: 900 }
+        ]
+      }
+    }]
+  };
+
+  const result = createPreviewModel({ font: inter, text: 'Brightdesk Inter preview', sizePx: 24, weight: 650, axes: { opsz: 18 } });
+
+  assert.equal(result.font.family, 'Inter');
+  assert.equal(result.css.fontFamily, '"Inter", sans-serif');
+  assert.equal(result.css.fontWeight, 650);
+  assert.deepEqual(result.axes, { opsz: 18, wght: 650 });
+  assert.equal(result.font.file, 'assets/fonts/inter/Inter[opsz,wght].ttf');
+});
+
 test('rejects invalid preview sizes and oversized specimen text', () => {
   assert.throws(() => createPreviewModel({ font, text: 'x', sizePx: 0 }), /sizePx/i);
   assert.throws(() => createPreviewModel({ font, text: 'x', sizePx: 513 }), /sizePx/i);
