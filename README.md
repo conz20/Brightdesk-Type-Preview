@@ -151,7 +151,7 @@ npm run native:test:linux
 npm run native:test:windows
 ```
 
-The [quality workflow](.github/workflows/quality.yml) runs on the repository's private self-hosted macOS ARM64 runner. It uses read-only `contents: read` permission, immutable action pins, Node.js 24.22.2 and no persisted checkout credentials or paid GitHub-hosted runner. It runs `npm run verify`, builds the macOS Core Text helper and runs the live Core Text collector tests. The workflow is not a substitute for native Linux and Windows acceptance.
+The [quality workflow](.github/workflows/quality.yml) runs on GitHub-hosted macOS. It uses read-only `contents: read` permission, immutable action pins, Node.js 24.22.2 and no persisted checkout credentials. It runs `npm run verify`, builds the macOS Core Text helper and runs the live Core Text collector tests. The workflow is not a substitute for separate native Linux and Windows acceptance.
 
 ## Verification status
 
@@ -198,3 +198,8 @@ The current merge-commit workflow run is linked at the top of this README. It wa
 | Brightdesk-Engine | Native primitives only when a measured requirement and separate review justify them |
 | Ten approved product repositories | Product-specific placement and workflows; no competing preview engine |
 | Brightdesk-Services | Optional owner-operated infrastructure; never a customer preview dependency |
+
+
+## GitHub-only validation
+
+The active Type Preview quality workflow uses GitHub-hosted macOS to compile and test the Core Text adapter. No self-hosted runner, owner's MacBook or other personal computer is required. If included hosted capacity is unavailable, report the blocker instead of switching to a personal or paid runner.
