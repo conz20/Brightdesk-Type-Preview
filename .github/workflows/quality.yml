@@ -15,8 +15,8 @@ concurrency:
 
 jobs:
   quality:
-    name: Node.js and macOS Core Text verification
-    runs-on: [self-hosted, macOS, ARM64]
+    name: Node.js and macOS Core Text verification on GitHub-hosted macOS
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - name: Check out Brightdesk Type Preview
