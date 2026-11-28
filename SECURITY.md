@@ -24,3 +24,16 @@ Bright Desk software is intended to remain local-first. Security changes must no
 ## Repository access
 
 A report, issue, pull request, fork, or contribution does not grant repository access. Collaboration permissions remain repository-specific and require explicit Bright Desk owner approval.
+
+
+## Type Preview customer and data-handling boundaries
+
+
+- Previewing uses fonts already installed locally or fonts approved for official Brightdesk distribution. It must remain usable offline.
+- Never upload specimen text, document content, font files or preview output.
+- No hosted preview server, local network listener, third-party font API, remote rendering, remote font catalogue, cloud cache or Brightdesk-Services runtime dependency.
+- No customer accounts, sign-in, profiles, subscriptions, telemetry, analytics or advertising.
+- Do not inspect, rewrite or migrate customer documents to generate previews.
+- Microsoft Windows and Office fonts are supported only when installed locally. Do not copy Microsoft font binaries into Brightdesk or fetch Office cloud fonts.
+- This repository does not bundle or redistribute font binaries. Brightdesk-Fonts owns the catalogue, provenance, licence and integrity evidence.
+- The only permitted customer-facing internet activity remains official Brightdesk Suite/product updates and official Brightdesk-controlled language-resource updates.
