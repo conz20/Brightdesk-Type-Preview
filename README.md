@@ -71,7 +71,7 @@ The catalogue currently contains **zero font families**. No font binary approval
 
 [Brightdesk-Fonts PR #3](https://github.com/conz20/Brightdesk-Fonts/pull/3) is a separate draft follow-up for stricter metadata and portable asset-path validation. Its exact-head Node.js 24.22.2 workflow reported 21 passing tests, but the PR remains unmerged. Those changes are not represented as part of Brightdesk-Fonts `main` yet.
 
-This repository keeps a local copy of the face contract in [docs/font-face-metadata.md](docs/font-face-metadata.md). Brightdesk-Fonts remains authoritative for font identity, asset paths, checksums, provenance and licence evidence.
+This repository keeps a local copy of the face contract in [docs/font-face-metadata.md](docs/font-face-metadata.md). Brightdesk-Fonts remains authoritative for font identity, asset paths, checksums, provenance and catalogue verification evidence.
 
 ## API example
 
