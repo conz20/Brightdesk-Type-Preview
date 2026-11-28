@@ -4,9 +4,9 @@ import fs from 'node:fs';
 
 const workflow = fs.readFileSync(new URL('../.github/workflows/quality.yml', import.meta.url), 'utf8');
 
-test('Type Preview CI uses only the approved private macOS runner', () => {
-  assert.match(workflow, /runs-on:\s*\[self-hosted,\s*macOS,\s*ARM64\]/);
-  assert.doesNotMatch(workflow, /ubuntu-latest|windows-latest|macos-latest/);
+test('Type Preview quality workflow uses GitHub-hosted macOS', () => {
+  assert.match(workflow, /runs-on: macos-latest/);
+  assert.doesNotMatch(workflow, /self-hosted/);
 });
 
 test('Type Preview CI uses read-only permissions and no publishing triggers', () => {
