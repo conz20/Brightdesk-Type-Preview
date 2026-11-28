@@ -35,5 +35,5 @@ A report, issue, pull request, fork, or contribution does not grant repository a
 - No customer accounts, sign-in, profiles, subscriptions, telemetry, analytics or advertising.
 - Do not inspect, rewrite or migrate customer documents to generate previews.
 - Microsoft Windows and Office fonts are supported only when installed locally. Do not copy Microsoft font binaries into Brightdesk or fetch Office cloud fonts.
-- This repository does not bundle or redistribute font binaries. Brightdesk-Fonts owns the catalogue, provenance, licence and integrity evidence.
+
 - The only permitted customer-facing internet activity remains official Brightdesk Suite/product updates and official Brightdesk-controlled language-resource updates.
