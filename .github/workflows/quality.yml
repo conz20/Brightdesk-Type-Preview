@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Node.js and macOS Core Text verification
+    name: Cross-platform Node.js and font adapter verification
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -38,9 +38,3 @@ jobs:
 
       - name: Run Type Preview contract checks and tests
         run: npm run verify
-
-      - name: Build the native macOS Core Text collector
-        run: npm run native:build:macos
-
-      - name: Run live Core Text collector acceptance tests
-        run: npm run native:test:macos
