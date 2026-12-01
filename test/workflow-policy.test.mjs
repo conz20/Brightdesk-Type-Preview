@@ -7,7 +7,7 @@ const coretextWorkflow = fs.readFileSync(new URL('../.github/workflows/coretext-
 
 test('Type Preview routine CI uses GitHub-hosted Ubuntu', () => {
   assert.ok(workflow.includes('runs-on: ubuntu-latest'));
-  assert.doesNotMatch(workflow, /runs-on:\\s*\\[.*self-hosted/);
+  assert.ok(!workflow.includes('runs-on: [self-hosted'));
 });
 
 test('Type Preview routine CI uses read-only permissions and standard PR checks', () => {
