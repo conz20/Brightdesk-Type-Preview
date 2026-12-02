@@ -1,0 +1,33 @@
+name: Brightdesk Type Preview Core Text smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-type-preview-coretext-manual
+  cancel-in-progress: false
+
+jobs:
+  coretext:
+    name: Build and test macOS Core Text helper
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out Brightdesk Type Preview
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 26.13.1
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.1
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build the native macOS Core Text collector
+        run: npm run native:build:macos
+      - name: Run live Core Text collector acceptance tests
+        run: npm run native:test:macos

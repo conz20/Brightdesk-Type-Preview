@@ -230,7 +230,7 @@ test('validates nested native font metadata before exposing parsed system result
 
 
 test('rejects oversized native helper JSON before parsing', () => {
-  const oversized = ' '.repeat(16 * 1024 * 1024 + 1);
+  const oversized = 'x'.repeat(16 * 1024 * 1024 + 1);
   assert.throws(
     () => parseMacOSCoreTextOutput(oversized),
     /exceeds the 16 MiB safety limit/i
