@@ -29,7 +29,7 @@ test('package, lockfile, runtime checker and both workflows use Node.js 26.14.0'
   assert.ok(coretextWorkflow.includes('node-version: 26.14.0'));
   assert.ok(coretextWorkflow.includes('Set up Node.js 26.14.0'));
   assert.ok(workflow.includes('actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'));
-  assert.ok(workflow.includes('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'));
+  assert.ok(workflow.includes('actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'));
   assert.ok(workflow.includes('persist-credentials: false'));
 });
 
