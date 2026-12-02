@@ -11,7 +11,7 @@ permissions:
 
 concurrency:
   group: brightdesk-type-preview-quality-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   quality:
