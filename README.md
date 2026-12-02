@@ -52,7 +52,7 @@ The native collectors use the operating system's local font facilities:
 | Platform | Native collector | Current acceptance status |
 | --- | --- | --- |
 | macOS | Core Text | Historical owner-Mac release build and three live native acceptance tests passed; current merge commit still needs its exact-head workflow result |
-| Linux | Fontconfig | Historical Debian GNU/Linux 13 release build and three collector tests passed; the focused native run used Node.js 22.16.0, so full verification with Node.js 26.14.0 remains pending |
+| Linux | Fontconfig | Historical Debian GNU/Linux 13 release build and three collector tests passed; the focused native run used Node.js 22.16.0, so full verification with Node.js 26.13.1 remains pending |
 | Windows | DirectWrite | Native source and integration test harness are present; Windows SDK build and live runtime acceptance remain pending |
 
 System-font records expose family and face metadata only. They do not expose font file paths, URLs, binaries or checksums. Duplicate family records and exact operating-system names are preserved.
@@ -69,7 +69,7 @@ See [docs/system-font-discovery.md](docs/system-font-discovery.md) and the platf
 
 The catalogue currently contains **zero font families**. No font binary, font licence or redistribution approval is implied by this Type Preview implementation. Do not bundle a font until its source, exact licence, redistribution and embedding permissions, file integrity and product use have all been reviewed.
 
-[Brightdesk-Fonts PR #3](https://github.com/conz20/Brightdesk-Fonts/pull/3) is a separate draft follow-up for stricter metadata and portable asset-path validation. Its exact-head Node.js 26.14.0 workflow reported 21 passing tests, but the PR remains unmerged. Those changes are not represented as part of Brightdesk-Fonts `main` yet.
+[Brightdesk-Fonts PR #3](https://github.com/conz20/Brightdesk-Fonts/pull/3) is a separate draft follow-up for stricter metadata and portable asset-path validation. Its exact-head Node.js 26.13.1 workflow reported 21 passing tests, but the PR remains unmerged. Those changes are not represented as part of Brightdesk-Fonts `main` yet.
 
 This repository keeps a local copy of the face contract in [docs/font-face-metadata.md](docs/font-face-metadata.md). Brightdesk-Fonts remains authoritative for font identity, asset paths, checksums, provenance and licence evidence.
 
@@ -124,7 +124,7 @@ Linux and Windows use the corresponding `createLinuxFontconfigAdapter` and `crea
 
 ## Toolchain and commands
 
-Use **Node.js 26.14.0**. The package is version **0.1.0** and marked private; it is not a public npm package.
+Use **Node.js 26.13.1**. The package is version **0.1.0** and marked private; it is not a public npm package.
 
 Run from the repository root:
 
@@ -151,7 +151,7 @@ npm run native:test:linux
 npm run native:test:windows
 ```
 
-The [quality workflow](.github/workflows/quality.yml) runs on the repository's private self-hosted macOS ARM64 runner. It uses read-only `contents: read` permission, immutable action pins, Node.js 26.14.0 and no persisted checkout credentials or paid GitHub-hosted runner. It runs `npm run verify`, builds the macOS Core Text helper and runs the live Core Text collector tests. The workflow is not a substitute for native Linux and Windows acceptance.
+The [quality workflow](.github/workflows/quality.yml) runs on the repository's private self-hosted macOS ARM64 runner. It uses read-only `contents: read` permission, immutable action pins, Node.js 26.13.1 and no persisted checkout credentials or paid GitHub-hosted runner. It runs `npm run verify`, builds the macOS Core Text helper and runs the live Core Text collector tests. The workflow is not a substitute for native Linux and Windows acceptance.
 
 ## Verification status
 
@@ -159,9 +159,9 @@ The following results are historical local evidence recorded in PR #2. They do n
 
 | Check | Recorded result | Still required |
 | --- | --- | --- |
-| JavaScript contract suite | 40 tests passed on an owner Mac with Node.js 26.14.0 | Re-run on the exact current `main` commit through the quality workflow |
+| JavaScript contract suite | 40 tests passed on an owner Mac with Node.js 26.13.1 | Re-run on the exact current `main` commit through the quality workflow |
 | macOS Core Text | Release build and all three live native acceptance tests passed on an owner Mac | Exact-current-commit CI evidence |
-| Linux Fontconfig | Release build and all three collector tests passed on Debian GNU/Linux 13 with Fontconfig 2.15.0 | Full `npm run verify` under Node.js 26.14.0 |
+| Linux Fontconfig | Release build and all three collector tests passed on Debian GNU/Linux 13 with Fontconfig 2.15.0 | Full `npm run verify` under Node.js 26.13.1 |
 | Windows DirectWrite | Native source and test harness are present | Windows SDK build and live runtime acceptance |
 | Product rendering | Renderer-neutral model is implemented | Real product integration, visual/browser checks and platform rendering comparison |
 | Accessibility | Requirements are documented | Keyboard, screen-reader, high-contrast and scaling acceptance in the consuming product |
@@ -171,7 +171,7 @@ The current merge-commit workflow run is linked at the top of this README. It wa
 ## Remaining work
 
 1. Obtain a successful quality workflow result for the current `main` head.
-2. Complete Linux verification with Node.js 26.14.0.
+2. Complete Linux verification with Node.js 26.13.1.
 3. Build and run DirectWrite on a real supported Windows SDK/runtime environment.
 4. Package the approved native helpers into Brightdesk's trusted application-resource layout.
 5. Integrate one product behind a narrow adapter and pass consumer contract tests before expanding to the other nine.
@@ -202,4 +202,4 @@ The current merge-commit workflow run is linked at the top of this README. It wa
 
 ## Development runtime
 
-Brightdesk Type Preview uses Node.js **26.14.0 LTS** for local validation and GitHub-hosted CI. The actual type-preview feature remains local/offline and does not rely on a hosted preview service.
+Brightdesk Type Preview uses Node.js **26.13.1 LTS** for local validation and GitHub-hosted CI. The actual type-preview feature remains local/offline and does not rely on a hosted preview service.

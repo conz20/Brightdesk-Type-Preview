@@ -18,7 +18,7 @@ test('Type Preview routine CI uses read-only permissions and standard PR checks'
 });
 
 test('Type Preview routine CI pins the exact Node.js runtime and immutable actions', () => {
-  assert.ok(workflow.includes('node-version: "26.14.0"'));
+  assert.ok(workflow.includes('node-version: "26.13.1"'));
   assert.ok(workflow.includes('actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'));
   assert.ok(workflow.includes('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'));
   assert.ok(workflow.includes('persist-credentials: false'));
