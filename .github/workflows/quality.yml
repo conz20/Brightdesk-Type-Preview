@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Cross-platform Node.js and font adapter verification
+    name: Node.js and font adapter contract verification on Ubuntu
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -24,14 +24,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node.js 26.13.1
+      - name: Set up Node.js 26.14.0
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # immutable setup-node pin
         with:
-          node-version: "26.13.1"
+          node-version: "26.14.0"
           package-manager-cache: false
 
       - name: Verify exact Node.js version
-        run: test "$(node --version)" = "v26.13.1"
+        run: test "$(node --version)" = "v26.14.0"
 
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund

@@ -4,6 +4,9 @@ import fs from 'node:fs';
 
 const workflow = fs.readFileSync(new URL('../.github/workflows/quality.yml', import.meta.url), 'utf8');
 const coretextWorkflow = fs.readFileSync(new URL('../.github/workflows/coretext-smoke.yml', import.meta.url), 'utf8');
+const packageJson = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const packageLock = JSON.parse(fs.readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
+const runtimeChecker = fs.readFileSync(new URL('../scripts/check-node-version.mjs', import.meta.url), 'utf8');
 
 test('Type Preview routine CI uses GitHub-hosted Ubuntu', () => {
   assert.ok(workflow.includes('runs-on: ubuntu-latest'));
@@ -17,8 +20,14 @@ test('Type Preview routine CI uses read-only permissions and standard PR checks'
   assert.doesNotMatch(workflow, /npm publish|gh release create|git push/);
 });
 
-test('Type Preview routine CI pins the exact Node.js runtime and immutable actions', () => {
-  assert.ok(workflow.includes('node-version: "26.13.1"'));
+test('package, lockfile, runtime checker and both workflows use Node.js 26.14.0', () => {
+  assert.equal(packageJson.engines.node, '26.14.0');
+  assert.equal(packageLock.packages[''].engines.node, '26.14.0');
+  assert.ok(runtimeChecker.includes("const required = 'v26.14.0'"));
+  assert.ok(workflow.includes('node-version: "26.14.0"'));
+  assert.ok(workflow.includes('test "$(node --version)" = "v26.14.0"'));
+  assert.ok(coretextWorkflow.includes('node-version: 26.14.0'));
+  assert.ok(coretextWorkflow.includes('Set up Node.js 26.14.0'));
   assert.ok(workflow.includes('actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'));
   assert.ok(workflow.includes('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'));
   assert.ok(workflow.includes('persist-credentials: false'));

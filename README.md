@@ -4,7 +4,7 @@ Shared, local-first typography preview contracts and font-face resolution for th
 
 > **Reviewed: 2 December 2026.** The local font-face resolution and preview foundation was merged to `main` through [PR #2](https://github.com/conz20/Brightdesk-Type-Preview/pull/2) on 13 November 2026 (merge commit [`3187b26`](https://github.com/conz20/Brightdesk-Type-Preview/commit/3187b26eb7da8e581ea456f7180106ae1f033a33)). This is internal engineering infrastructure, not an eleventh customer product. Draft [PR #4](https://github.com/conz20/Brightdesk-Type-Preview/pull/4) (Inter font handoff) and [PR #5](https://github.com/conz20/Brightdesk-Type-Preview/pull/5) (shared local font catalogue) remain unmerged; their proposed changes are not part of `main`. Product UI integration, native helper packaging and visual/accessibility acceptance remain outstanding.
 
-> **CI status:** The latest recorded main-branch quality run, [#43426580510](https://github.com/conz20/Brightdesk-Type-Preview/actions/runs/43426580510), was **cancelled before any workflow steps ran**. It is neither a pass nor evidence of a source-code test failure. No successful exact-current-main verification is claimed. The [live Actions page](https://github.com/conz20/Brightdesk-Type-Preview/actions/workflows/quality.yml) shows any newer results.
+> **Baseline CI:** On 2 December 2026, the pre-upgrade main commit `8c66edd49d1d464d4f038aed9e0c990858a79ccd` passed GitHub Actions run [#46796988905](https://github.com/conz20/Brightdesk-Type-Preview/actions/runs/46796988905) using Node.js 26.13.1. This is historical baseline evidence only; it does not prove later commits. Use the [live Actions page](https://github.com/conz20/Brightdesk-Type-Preview/actions/workflows/quality.yml) to verify each exact revision.
 
 ## What this repository does
 
@@ -52,7 +52,7 @@ The native collectors use the operating system's local font facilities:
 | Platform | Native collector | Current acceptance status |
 | --- | --- | --- |
 | macOS | Core Text | Historical owner-Mac release build and three live native acceptance tests passed; current merge commit still needs its exact-head workflow result |
-| Linux | Fontconfig | Historical Debian GNU/Linux 13 release build and three collector tests passed; the focused native run used Node.js 22.16.0, so full verification with Node.js 26.13.1 remains pending |
+| Linux | Fontconfig | Historical Debian GNU/Linux 13 release build and three collector tests passed; the focused native run used Node.js 22.16.0, so full verification with Node.js 26.14.0 remains pending |
 | Windows | DirectWrite | Native source and integration test harness are present; Windows SDK build and live runtime acceptance remain pending |
 
 System-font records expose family and face metadata only. They do not expose font file paths, URLs, binaries or checksums. Duplicate family records and exact operating-system names are preserved.
@@ -124,7 +124,7 @@ Linux and Windows use the corresponding `createLinuxFontconfigAdapter` and `crea
 
 ## Toolchain and commands
 
-Use **Node.js 26.13.1**. The package is version **0.1.0** and marked private; it is not a public npm package.
+Use **Node.js 26.14.0**. The package is version **0.1.0** and marked private; it is not a public npm package.
 
 Run from the repository root:
 
@@ -151,7 +151,7 @@ npm run native:test:linux
 npm run native:test:windows
 ```
 
-The [quality workflow](.github/workflows/quality.yml) runs on the repository's private self-hosted macOS ARM64 runner. It uses read-only `contents: read` permission, immutable action pins, Node.js 26.13.1 and no persisted checkout credentials or paid GitHub-hosted runner. It runs `npm run verify`, builds the macOS Core Text helper and runs the live Core Text collector tests. The workflow is not a substitute for native Linux and Windows acceptance.
+The routine [quality workflow](.github/workflows/quality.yml) runs on GitHub-hosted Ubuntu with read-only `contents: read` permission, immutable action pins, Node.js 26.14.0 and no persisted checkout credentials. It runs `npm run verify` for the JavaScript contracts and adapter tests. A separate [manual Core Text workflow](.github/workflows/coretext-smoke.yml) is available for macOS helper builds and native acceptance; it runs only when manually dispatched and is not part of routine pull-request or push checks. Neither workflow by itself proves Windows native acceptance.
 
 ## Verification status
 
@@ -161,7 +161,7 @@ The following results are historical local evidence recorded in PR #2. They do n
 | --- | --- | --- |
 | JavaScript contract suite | 40 tests passed on an owner Mac with Node.js 26.13.1 | Re-run on the exact current `main` commit through the quality workflow |
 | macOS Core Text | Release build and all three live native acceptance tests passed on an owner Mac | Exact-current-commit CI evidence |
-| Linux Fontconfig | Release build and all three collector tests passed on Debian GNU/Linux 13 with Fontconfig 2.15.0 | Full `npm run verify` under Node.js 26.13.1 |
+| Linux Fontconfig | Release build and all three collector tests passed on Debian GNU/Linux 13 with Fontconfig 2.15.0 | Full `npm run verify` under Node.js 26.14.0 |
 | Windows DirectWrite | Native source and test harness are present | Windows SDK build and live runtime acceptance |
 | Product rendering | Renderer-neutral model is implemented | Real product integration, visual/browser checks and platform rendering comparison |
 | Accessibility | Requirements are documented | Keyboard, screen-reader, high-contrast and scaling acceptance in the consuming product |
@@ -171,7 +171,7 @@ The current merge-commit workflow run is linked at the top of this README. It wa
 ## Remaining work
 
 1. Obtain a successful quality workflow result for the current `main` head.
-2. Complete Linux verification with Node.js 26.13.1.
+2. Complete Linux verification with Node.js 26.14.0.
 3. Build and run DirectWrite on a real supported Windows SDK/runtime environment.
 4. Package the approved native helpers into Brightdesk's trusted application-resource layout.
 5. Integrate one product behind a narrow adapter and pass consumer contract tests before expanding to the other nine.
@@ -202,4 +202,4 @@ The current merge-commit workflow run is linked at the top of this README. It wa
 
 ## Development runtime
 
-Brightdesk Type Preview uses Node.js **26.13.1 LTS** for local validation and GitHub-hosted CI. The actual type-preview feature remains local/offline and does not rely on a hosted preview service.
+Brightdesk Type Preview uses Node.js **26.14.0 LTS** for local validation and GitHub-hosted CI. The actual type-preview feature remains local/offline and does not rely on a hosted preview service.
