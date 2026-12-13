@@ -1,5 +1,7 @@
 # Brightdesk Type Preview
 
+For the portfolio-level division of responsibility around local media, background work and shared resource boundaries, see the [Brightdesk repository hand-off map](https://github.com/conz20/Brightdesk-suite/blob/main/docs/architecture/REPOSITORY_HANDOFF_MAP.md). This repository retains the specific ownership and release rules described here.
+
 Shared, local-first typography preview contracts and font-face resolution for the ten approved Brightdesk products: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
 
 > **Reviewed: 2 December 2026.** The local font-face resolution and preview foundation was merged to `main` through [PR #2](https://github.com/conz20/Brightdesk-Type-Preview/pull/2) on 13 November 2026 (merge commit [`3187b26`](https://github.com/conz20/Brightdesk-Type-Preview/commit/3187b26eb7da8e581ea456f7180106ae1f033a33)). This is internal engineering infrastructure, not an eleventh customer product. Draft [PR #4](https://github.com/conz20/Brightdesk-Type-Preview/pull/4) (Inter font handoff) and [PR #5](https://github.com/conz20/Brightdesk-Type-Preview/pull/5) (shared local font catalogue) remain unmerged; their proposed changes are not part of `main`. Product UI integration, native helper packaging and visual/accessibility acceptance remain outstanding.
