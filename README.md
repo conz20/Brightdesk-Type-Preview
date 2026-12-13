@@ -69,7 +69,7 @@ See [docs/system-font-discovery.md](docs/system-font-discovery.md) and the platf
 - [Brightdesk-Fonts catalogue schema](https://github.com/conz20/Brightdesk-Fonts/blob/main/catalogue.schema.json)
 - [Brightdesk-Fonts current catalogue](https://github.com/conz20/Brightdesk-Fonts/blob/main/catalogue/fonts.json)
 
-The catalogue currently contains **zero font families**. No font binary, font licence or redistribution approval is implied by this Type Preview implementation. Do not bundle a font until its source, exact licence, redistribution and embedding permissions, file integrity and product use have all been reviewed.
+The first bundled family, **Inter 4.1 variable (upright)**, is being added in [Brightdesk-Fonts PR #6](https://github.com/conz20/Brightdesk-Fonts/pull/6). That PR is still open and its exact-head quality run is pending, so this is not yet a merged or released font-library claim. A regression test in this repository now exercises the proposed Inter catalogue record through `createPreviewModel`, including its exact family name, local asset path and `opsz`/`wght` axes. Product packaging and actual renderer loading remain outstanding. Microsoft proprietary binaries remain excluded unless redistribution and application-embedding rights are obtained.
 
 [Brightdesk-Fonts PR #3](https://github.com/conz20/Brightdesk-Fonts/pull/3) is a separate draft follow-up for stricter metadata and portable asset-path validation. Its exact-head Node.js 26.13.1 workflow reported 21 passing tests, but the PR remains unmerged. Those changes are not represented as part of Brightdesk-Fonts `main` yet.
 
