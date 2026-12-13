@@ -1,6 +1,6 @@
 # Local system-font discovery and Microsoft compatibility
 
-**Status:** Adapter orchestration and metadata normalisation are implemented. The macOS Core Text collector has passed a real Mac release build and three live acceptance tests. The Linux Fontconfig collector has passed a Debian 13 native build and all three integration tests, discovering 424 families and 2,529 faces. Those focused Linux tests used Node.js 22.16.0; full Linux verification under required Node.js 24.22.2 remains pending. Windows DirectWrite build/runtime acceptance, product packaging and live rendering remain outstanding.
+**Status:** Adapter orchestration and metadata normalisation are implemented. The macOS Core Text collector has passed a real Mac release build and three live acceptance tests. The Linux Fontconfig collector has passed a Debian 13 native build and all three integration tests, discovering 424 families and 2,529 faces. Those focused Linux tests used Node.js 22.16.0; full Linux verification under required Node.js 26.14.0 remains pending. Windows DirectWrite build/runtime acceptance, product packaging and live rendering remain outstanding.
 
 ## Goal
 
@@ -62,6 +62,21 @@ The returned collection adds `source: "system"`. The API validates style/weight/
 
 The metadata API does not scan the OS, open font files, install fonts or make network requests by itself. It is the shared contract that the native platform collectors must feed.
 
+## Brightdesk catalogue and first-install font collection
+
+`createFontCatalogueCollection({ catalogue, details, installedPackageIds, systemFonts })` combines the approved Brightdesk-Fonts catalogue with the local system-font collection:
+
+- The font catalogue and matching inspected face details must both be schema version 1.
+- Every family must have approved redistribution and application-embedding permissions, a safe package ID, a version and exact inspected full-face names.
+- A family is marked ready only when its exact package ID appears in the host-supplied `installedPackageIds` list. The host must source that list from the locally verified Brightdesk font store or first-install package manifest; never infer it from the catalogue alone.
+- Other approved families remain visible as `download-required`, with their stable package ID and version for the shared picker.
+- Local operating-system records are retained separately in the combined collection. They preserve their original OS family/face names and carry no Brightdesk asset paths, hashes or source URLs.
+- Font asset paths, checksums, licence records and upstream URLs are deliberately stripped before the collection reaches the UI.
+
+The initial 0.1.0 install marks the approved Google and redistributable Microsoft family IDs ready after the full local package has been verified and copied into the shared store. Future catalogue entries remain visible but unavailable until the Brightdesk update handler verifies and installs their package. The Design System picker delegates download requests to the host application's Brightdesk-controlled update channel; it does not fetch files or write to disk.
+
+The catalogue adapter is a metadata boundary only. Host-side package installation must still verify the signed Brightdesk package manifest, licence records, compatibility and SHA-256 file digests before adding IDs to the installed list.
+
 ## Platform discovery
 
 ### macOS — Core Text build and live acceptance passed
@@ -90,7 +105,7 @@ The native C helper is in [native/linux-font-discovery](../native/linux-font-dis
 
 The helper deliberately emits `axes: []`: Fontconfig's selected properties do not provide per-axis min/default/max ranges. A `fontvariations` string is not enough to claim complete axis metadata, so the collector does not invent it. Language coverage is also not included in this first pass.
 
-The secure JavaScript bridge is exported as `createLinuxFontconfigAdapter`. It requires the helper to resolve to an executable file beneath the explicitly trusted resource directory, runs it without a shell or arguments, restricts inherited environment variables, and bounds runtime/output. On the current PR head `027dff1b5f56c26f34a7804653649f0b209b7e72`, `npm run native:build:linux` passed on Debian GNU/Linux 13 with GCC 14.2.0, GNU ld 2.44 and Fontconfig 2.15.0. `npm run native:test:linux` passed all three collector integration tests (3 passed, 0 failed, 0 skipped). A live run discovered 424 families and 2,529 faces, and the output contained no font paths, file hashes or URLs. The focused native tests used Node.js 22.16.0 in the available environment; the complete repository `npm run verify` under required Node.js 24.22.2 has not yet been run on Linux.
+The secure JavaScript bridge is exported as `createLinuxFontconfigAdapter`. It requires the helper to resolve to an executable file beneath the explicitly trusted resource directory, runs it without a shell or arguments, restricts inherited environment variables, and bounds runtime/output. On the current PR head `027dff1b5f56c26f34a7804653649f0b209b7e72`, `npm run native:build:linux` passed on Debian GNU/Linux 13 with GCC 14.2.0, GNU ld 2.44 and Fontconfig 2.15.0. `npm run native:test:linux` passed all three collector integration tests (3 passed, 0 failed, 0 skipped). A live run discovered 424 families and 2,529 faces, and the output contained no font paths, file hashes or URLs. The focused native tests used Node.js 22.16.0 in the available environment; the complete repository `npm run verify` under required Node.js 26.14.0 has not yet been run on Linux.
 
 See the [Fontconfig Developers Reference](https://fontconfig.pages.freedesktop.org/fontconfig/fontconfig-devel/) and [Fontconfig user documentation](https://www.freedesktop.org/software/fontconfig/fontconfig-user.html).
 
@@ -137,7 +152,7 @@ Therefore:
 The complete platform-neutral JavaScript verification suite passed on macOS with Node.js 24.22.2: 40 passed, 0 failed, 0 skipped. The macOS Core Text release build and three live native acceptance tests also passed on an owner Mac. The Linux Fontconfig collector passed its native build and all three integration tests on Debian GNU/Linux 13 with Fontconfig 2.15.0. The live collector reported 424 families and 2,529 faces and emitted no font paths, hashes or URLs. The focused Linux native test command used Node.js 22.16.0, so the full Linux `npm run verify` under Node.js 24.22.2 remains pending. The DirectWrite C++ source and corrected Windows test harness are present, but no Windows SDK build or runtime test has been executed. Full platform parity, product packaging and visual rendering remain outstanding.
 
 Remaining platform acceptance tests:
-- Run the full Linux `npm run verify` suite with the required Node.js 24.22.2 runtime. The Linux Fontconfig native build and three live collector integration tests already pass.
+- Run the full Linux `npm run verify` suite with the required Node.js 26.14.0 runtime. The Linux Fontconfig native build and three live collector integration tests already pass.
 - Implement and verify Windows DirectWrite.
 - Discover installed system fonts on Windows, macOS and Linux without network access.
 - Preserve exact family/face names and identify duplicate family names with different faces.

@@ -12,8 +12,8 @@
   },
   "scripts": {
     "check:node": "node scripts/check-node-version.mjs",
-    "check": "node --check src/preview-model.mjs && node --check src/system-fonts.mjs && node --check src/index.mjs && node --check src/native-system-fonts.mjs",
-    "test": "node --test test/preview-model.test.mjs test/system-fonts.test.mjs test/native-system-fonts.test.mjs test/workflow-policy.test.mjs",
+    "check": "node --check src/preview-model.mjs && node --check src/system-fonts.mjs && node --check src/index.mjs && node --check src/native-system-fonts.mjs && node --check src/font-catalogue.mjs",
+    "test": "node --test test/preview-model.test.mjs test/system-fonts.test.mjs test/native-system-fonts.test.mjs test/workflow-policy.test.mjs test/font-catalogue.test.mjs",
     "verify": "npm run check:node && npm run check && npm test",
     "native:test:macos": "node --test native/macos-font-discovery/test/collector.test.mjs",
     "native:build:macos": "swift build -c release --package-path native/macos-font-discovery --product brightdesk-font-discovery",
