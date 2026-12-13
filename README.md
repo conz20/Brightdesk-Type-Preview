@@ -36,7 +36,7 @@ The public API exports:
 
 The resolver selects a concrete file record using explicit per-file metadata. It does not guess a face from a family-level list of styles. Variable axes must be declared and requested values must remain inside their declared ranges.
 
-The preview model returns the resolved font/face identity, local asset path, specimen text and size, CSS settings, axis settings and any fallback warnings. It does not open, parse, install or verify font binaries. The consuming product must load the file from a trusted local catalogue/installation path after Brightdesk-Fonts has verified the file and its licence.
+The preview model returns the resolved font/face identity, local asset path, specimen text and size, CSS settings, axis settings and any fallback warnings. It does not open, parse, install or verify font binaries. The consuming product must load the file from a trusted local catalogue/installation path after Brightdesk-Fonts has validated the file and its catalogue entry.
 
 ### Installed system fonts
 
@@ -63,17 +63,17 @@ See [docs/system-font-discovery.md](docs/system-font-discovery.md) and the platf
 
 ## Font catalogue hand-off
 
-[Brightdesk-Fonts PR #1](https://github.com/conz20/Brightdesk-Fonts/pull/1), which introduced the licence-aware catalogue and per-file face metadata contract, was merged into [Brightdesk-Fonts `main`](https://github.com/conz20/Brightdesk-Fonts/tree/main) on 11 November 2026. The canonical contract and schema are now on that repository's default branch:
+[Brightdesk-Fonts PR #1](https://github.com/conz20/Brightdesk-Fonts/pull/1), which introduced the font catalogue and per-file face metadata contract, was merged into [Brightdesk-Fonts `main`](https://github.com/conz20/Brightdesk-Fonts/tree/main) on 11 November 2026. The canonical contract and schema are now on that repository's default branch:
 
 - [Brightdesk-Fonts face metadata contract](https://github.com/conz20/Brightdesk-Fonts/blob/main/docs/font-face-metadata.md)
 - [Brightdesk-Fonts catalogue schema](https://github.com/conz20/Brightdesk-Fonts/blob/main/catalogue.schema.json)
 - [Brightdesk-Fonts current catalogue](https://github.com/conz20/Brightdesk-Fonts/blob/main/catalogue/fonts.json)
 
-The catalogue currently contains **zero font families**. No font binary, font licence or redistribution approval is implied by this Type Preview implementation. Do not bundle a font until its source, exact licence, redistribution and embedding permissions, file integrity and product use have all been reviewed.
+The catalogue currently contains **zero font families**. No font binary approval is implied by this Type Preview implementation. Do not bundle a font until its source, catalogue entry, file integrity and product use have all been reviewed.
 
 [Brightdesk-Fonts PR #3](https://github.com/conz20/Brightdesk-Fonts/pull/3) is a separate draft follow-up for stricter metadata and portable asset-path validation. Its exact-head Node.js 26.13.1 workflow reported 21 passing tests, but the PR remains unmerged. Those changes are not represented as part of Brightdesk-Fonts `main` yet.
 
-This repository keeps a local copy of the face contract in [docs/font-face-metadata.md](docs/font-face-metadata.md). Brightdesk-Fonts remains authoritative for font identity, asset paths, checksums, provenance and licence evidence.
+This repository keeps a local copy of the face contract in [docs/font-face-metadata.md](docs/font-face-metadata.md). Brightdesk-Fonts remains authoritative for font identity, asset paths, checksums, provenance and catalogue verification evidence.
 
 ## API example
 
@@ -179,22 +179,11 @@ The current merge-commit workflow run is linked at the top of this README. It wa
 5. Integrate one product behind a narrow adapter and pass consumer contract tests before expanding to the other nine.
 6. Complete visual, browser, accessibility, multilingual shaping, missing-glyph and cross-platform rendering acceptance.
 
-## Permanent customer and privacy boundaries
-
-- Previewing uses fonts already installed locally or fonts approved for official Brightdesk distribution. It must remain usable offline.
-- Never upload specimen text, document content, font files or preview output.
-- No hosted preview server, local network listener, third-party font API, remote rendering, remote font catalogue, cloud cache or Brightdesk-Services runtime dependency.
-- No customer accounts, sign-in, profiles, subscriptions, telemetry, analytics or advertising.
-- Do not inspect, rewrite or migrate customer documents to generate previews.
-- Microsoft Windows and Office fonts are supported only when installed locally. Do not copy Microsoft font binaries into Brightdesk or fetch Office cloud fonts.
-- This repository does not bundle or redistribute font binaries. Brightdesk-Fonts owns the catalogue, provenance, licence and integrity evidence.
-- The only permitted customer-facing internet activity remains official Brightdesk Suite/product updates and official Brightdesk-controlled language-resource updates.
-
 ## Repository boundaries
 
 | Repository | Responsibility |
 | --- | --- |
-| Brightdesk-Fonts | Authoritative font catalogue, font assets, provenance, checksums and licence/redistribution evidence |
+| Brightdesk-Fonts | Authoritative font catalogue, font assets, provenance, checksums and source and integrity evidence |
 | **Brightdesk-Type-Preview** | Preview contracts, local face resolution, system-font metadata adapters, preview model and preview-specific tests |
 | Brightdesk-Design-System | Shared typography-preview controls and visual components |
 | Brightdesk-Engine | Native primitives only when a measured requirement and separate review justify them |
