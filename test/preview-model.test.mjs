@@ -59,6 +59,26 @@ const geistMonoFont = {
   ]
 };
 
+const carterOneFont = {
+  id: 'carter-one',
+  family: 'Carter One',
+  files: [
+    {
+      path: 'assets/fonts/carter-one/CarterOne.ttf',
+      format: 'ttf',
+      sha256: '9267b32e571924b5977a3bfb068726603a1eecf2af8dadbc4262e943b53959c8',
+      face: {
+        id: 'carter-one-regular',
+        style: 'normal',
+        weight: 400,
+        italic: false,
+        oblique: false,
+        axes: []
+      }
+    }
+  ]
+};
+
 test('resolves an exact static face by style and numeric weight', () => {
   const result = resolveFontFace(font, { style: 'normal', weight: 700 });
   assert.equal(result.face.id, 'bold');
@@ -192,4 +212,13 @@ test('resolves the real Geist Mono variable-font weight axis from Brightdesk-Fon
   assert.equal(result.face.id, 'geist-mono-variable-normal');
   assert.deepEqual(result.axes, { wght: 700 });
   assert.throws(() => resolveFontFace(geistMonoFont, { axes: { wdth: 100 } }), /unsupported axis/i);
+});
+
+
+test('resolves Carter One as its original static Regular face', () => {
+  const result = resolveFontFace(carterOneFont, { style: 'normal', weight: 400 });
+  assert.equal(result.face.id, 'carter-one-regular');
+  assert.equal(result.file.path, 'assets/fonts/carter-one/CarterOne.ttf');
+  assert.deepEqual(result.axes, {});
+  assert.deepEqual(result.warnings, []);
 });
