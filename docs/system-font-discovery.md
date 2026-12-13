@@ -73,7 +73,7 @@ The metadata API does not scan the OS, open font files, install fonts or make ne
 - Local operating-system records are retained separately in the combined collection. They preserve their original OS family/face names and carry no Brightdesk asset paths, hashes or source URLs.
 - Font asset paths, checksums, licence records and upstream URLs are deliberately stripped before the collection reaches the UI.
 
-The initial 0.1.0 install marks the approved Google and redistributable Microsoft family IDs ready after the full local package has been verified and copied into the shared store. Future catalogue entries remain visible but unavailable until the Brightdesk update handler verifies and installs their package. The Design System picker delegates download requests to the host application's Brightdesk-controlled update channel; it does not fetch files or write to disk.
+For the initial 0.1.0 install, the host may mark only those approved Google or redistributable Microsoft family IDs as ready after the full local package has been verified and copied into the shared store. This is a required host-side acceptance condition, not a claim that the installer or shared store is already implemented. Future catalogue entries remain visible but unavailable until the Brightdesk update handler verifies and installs their package. The Design System picker delegates download requests to the host application's Brightdesk-controlled update channel; it does not fetch files or write to disk.
 
 The catalogue adapter is a metadata boundary only. Host-side package installation must still verify the signed Brightdesk package manifest, licence records, compatibility and SHA-256 file digests before adding IDs to the installed list.
 
