@@ -4,7 +4,7 @@
 
 Canonical source: [Brightdesk-Fonts face metadata contract](https://github.com/conz20/Brightdesk-Fonts/blob/main/docs/font-face-metadata.md) and [catalogue schema](https://github.com/conz20/Brightdesk-Fonts/blob/main/catalogue.schema.json).
 
-**Catalogue status:** [Brightdesk-Fonts `catalogue/fonts.json`](https://github.com/conz20/Brightdesk-Fonts/blob/main/catalogue/fonts.json) currently has an empty `fonts` array. The contract defines how future font records must be described; it does not approve or bundle any font binary.
+**Catalogue status (14 December 2026):** [Brightdesk-Fonts `catalogue/fonts.json`](https://github.com/conz20/Brightdesk-Fonts/blob/main/catalogue/fonts.json) contains seven family records on `main`, including Archivo and Geist Mono. The [font intake record](https://github.com/conz20/Brightdesk-Fonts/blob/main/docs/artcraft-font-intake-2026-12-14.md) records their pinned source, exact font files, checksums, face/axis metadata and original OFL 1.1 licence texts. Catalogue presence is not customer-release approval. Type Preview consumes the metadata contract only; Brightdesk-Fonts remains responsible for the approved font binaries, their licence evidence and their local installation/package path.
 
 [Brightdesk-Fonts PR #3](https://github.com/conz20/Brightdesk-Fonts/pull/3) is a separate draft follow-up for stricter metadata and portable asset-path validation. It remains unmerged, so its proposed changes must not be described as part of the upstream `main` contract.
 

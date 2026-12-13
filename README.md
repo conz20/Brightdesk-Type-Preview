@@ -69,7 +69,7 @@ See [docs/system-font-discovery.md](docs/system-font-discovery.md) and the platf
 - [Brightdesk-Fonts catalogue schema](https://github.com/conz20/Brightdesk-Fonts/blob/main/catalogue.schema.json)
 - [Brightdesk-Fonts current catalogue](https://github.com/conz20/Brightdesk-Fonts/blob/main/catalogue/fonts.json)
 
-The catalogue currently contains **zero font families**. No font binary, font licence or redistribution approval is implied by this Type Preview implementation. Do not bundle a font until its source, exact licence, redistribution and embedding permissions, file integrity and product use have all been reviewed.
+As verified on 14 December 2026, Brightdesk-Fonts `main` contains seven catalogue family records. The catalogue now includes Archivo and Geist Mono, imported with their original variable-font binaries, per-file face and axis metadata, SHA-256 values, source provenance and complete SIL Open Font License 1.1 texts. Archivo exposes `wght` 100–900 (default 600) and `wdth` 62–125 (default 100); Geist Mono exposes `wght` 100–900 (default 400). See the [Archivo and Geist Mono intake record](https://github.com/conz20/Brightdesk-Fonts/blob/main/docs/artcraft-font-intake-2026-12-14.md). Catalogue presence is not release approval: Type Preview consumes metadata only, does not bundle binaries, and products must still use the exact verified local package and pass the normal release gates.
 
 [Brightdesk-Fonts PR #3](https://github.com/conz20/Brightdesk-Fonts/pull/3) is a separate draft follow-up for stricter metadata and portable asset-path validation. Its exact-head Node.js 26.13.1 workflow reported 21 passing tests, but the PR remains unmerged. Those changes are not represented as part of Brightdesk-Fonts `main` yet.
 

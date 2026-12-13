@@ -11,6 +11,52 @@ const font = {
     { path: 'assets/fonts/sample-variable.woff2', format: 'woff2', sha256: 'c'.repeat(64), face: { id: 'variable', style: 'normal', weight: 400, italic: false, oblique: false, axes: [{ tag: 'wght', min: 100, default: 400, max: 900 }, { tag: 'wdth', min: 75, default: 100, max: 125 }] } },
     { path: 'assets/fonts/sample-italic.woff2', format: 'woff2', sha256: 'd'.repeat(64), face: { id: 'italic', style: 'italic', weight: 400, italic: true, oblique: false, axes: [] } }
   ]
+
+};
+
+const archivoFont = {
+  id: 'archivo',
+  family: 'Archivo',
+  files: [
+    {
+      path: 'assets/fonts/archivo/Archivo-Variable.ttf',
+      format: 'ttf',
+      sha256: '0e094a7d3c7c4c25cf1310c4b30014f1dae9332220b1c2c88f4fa996f0b05053',
+      face: {
+        id: 'archivo-variable-normal',
+        style: 'normal',
+        weight: 600,
+        italic: false,
+        oblique: false,
+        axes: [
+          { tag: 'wght', min: 100, default: 600, max: 900 },
+          { tag: 'wdth', min: 62, default: 100, max: 125 }
+        ]
+      }
+    }
+  ]
+};
+
+const geistMonoFont = {
+  id: 'geist-mono',
+  family: 'Geist Mono',
+  files: [
+    {
+      path: 'assets/fonts/geist-mono/GeistMono-Variable.ttf',
+      format: 'ttf',
+      sha256: 'd00e590b8eb3a59acc329b2d044fd143ae935090b7da33199ebee27cc7de8196',
+      face: {
+        id: 'geist-mono-variable-normal',
+        style: 'normal',
+        weight: 400,
+        italic: false,
+        oblique: false,
+        axes: [
+          { tag: 'wght', min: 100, default: 400, max: 900 }
+        ]
+      }
+    }
+  ]
 };
 
 test('resolves an exact static face by style and numeric weight', () => {
@@ -132,4 +178,18 @@ test('rejects remaining Windows-invalid and control characters in font asset pat
     invalid.files[0].path = `assets/fonts/family${character}/regular.woff2`;
     assert.throws(() => resolveFontFace(invalid), /contained local font asset path/i, String(character.charCodeAt(0)));
   }
+});
+
+
+test('resolves the real Archivo variable-font weight and width axes from Brightdesk-Fonts metadata', () => {
+  const result = resolveFontFace(archivoFont, { style: 'normal', weight: 750, axes: { wdth: 112 } });
+  assert.equal(result.face.id, 'archivo-variable-normal');
+  assert.deepEqual(result.axes, { wght: 750, wdth: 112 });
+});
+
+test('resolves the real Geist Mono variable-font weight axis from Brightdesk-Fonts metadata', () => {
+  const result = resolveFontFace(geistMonoFont, { style: 'normal', weight: 700 });
+  assert.equal(result.face.id, 'geist-mono-variable-normal');
+  assert.deepEqual(result.axes, { wght: 700 });
+  assert.throws(() => resolveFontFace(geistMonoFont, { axes: { wdth: 100 } }), /unsupported axis/i);
 });
