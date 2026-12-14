@@ -300,3 +300,23 @@ test('rejects duplicate font collection tags while accepting a single primary ca
   duplicate.families[0].collections = ['Sans Serif', 'Sans Serif'];
   assert.throws(() => createFontCatalogueCollection({ catalogue: makeCatalogue([font]), details: duplicate }), /duplicate values/i);
 });
+
+test('rejects catalogue and generated face-details category mismatches', () => {
+  const font = makeFont('Editorial Serif', 'editorial-serif');
+  font.category = 'Sans Serif';
+  font.collections = ['Sans Serif'];
+  const details = makeDetails(font);
+  details.families[0].category = 'Serif';
+  details.families[0].collections = ['Serif'];
+  assert.throws(
+    () => createFontCatalogueCollection({ catalogue: makeCatalogue([font]), details }),
+    /category metadata does not match/i
+  );
+
+  details.families[0].category = 'Sans Serif';
+  details.families[0].collections = ['Sans Serif', 'Display'];
+  assert.throws(
+    () => createFontCatalogueCollection({ catalogue: makeCatalogue([font]), details }),
+    /collection metadata does not match/i
+  );
+});
