@@ -30,15 +30,18 @@ function normalizeCollections(category, value, label) {
   const values = value === undefined ? [] : value;
   const result = [];
   const seen = new Set();
+  const supplied = new Set();
   if (category) {
     result.push(category);
     seen.add(category);
   }
   for (const [index, item] of values.entries()) {
     const exact = requireText(item, label + '[' + index + ']');
+    if (supplied.has(exact)) fail(label + ' contains duplicate values.');
+    supplied.add(exact);
     if (seen.has(exact)) {
       if (exact === category) continue;
-      fail(label + ' contains duplicate values.');
+      fail(label + ' repeats the primary category inconsistently.');
     }
     seen.add(exact);
     result.push(exact);
