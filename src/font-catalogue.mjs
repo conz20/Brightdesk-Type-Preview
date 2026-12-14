@@ -168,7 +168,14 @@ function normalizeCatalogueFamilies(catalogue, details, installedIds) {
     const category = detail.category === undefined
       ? undefined
       : requireText(detail.category, familyName + '.category');
+    if (font.category !== category) fail(familyName + ' category metadata does not match catalogue/fonts.json.');
     const collections = normalizeCollections(category, detail.collections, familyName + '.collections');
+    const catalogueCollections = font.collections === undefined
+      ? undefined
+      : normalizeCollections(font.category, font.collections, familyName + '.catalogue.collections');
+    if (JSON.stringify(catalogueCollections || null) !== JSON.stringify(collections || null)) {
+      fail(familyName + ' collection metadata does not match catalogue/fonts.json.');
+    }
     const faces = font.files.map((file, fileIndex) => {
       if (!isRecord(file)) fail(familyName + '.files[' + fileIndex + '] must be an object.');
       const filePath = requireText(file.path, familyName + '.files[' + fileIndex + '].path');
