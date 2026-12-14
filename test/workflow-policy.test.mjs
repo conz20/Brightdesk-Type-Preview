@@ -60,6 +60,9 @@ test('native collector matrix builds and exercises all three operating systems o
   assert.ok(nativeCollectorsWorkflow.includes('windows-latest'));
   assert.ok(nativeCollectorsWorkflow.includes('node-version: 26.14.0'));
   assert.ok(nativeCollectorsWorkflow.includes('npm run verify'));
+  assert.ok(nativeCollectorsWorkflow.includes('"package.json"'));
+  assert.ok(nativeCollectorsWorkflow.includes('"package-lock.json"'));
+  assert.ok(nativeCollectorsWorkflow.includes('"scripts/**"'));
   assert.ok(nativeCollectorsWorkflow.includes('npm run native:build:linux'));
   assert.ok(nativeCollectorsWorkflow.includes('npm run native:test:linux'));
   assert.ok(nativeCollectorsWorkflow.includes('npm run native:build:macos'));
