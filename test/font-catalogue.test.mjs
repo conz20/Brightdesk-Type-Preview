@@ -154,6 +154,45 @@ test('combines local Microsoft system-font recognition with a separate synthetic
   assert.equal(catalogueFont.packageId, 'test-brightdesk-sans');
 });
 
+
+test('labels all five locally installed Aptos families as system fonts without adding font binaries', () => {
+  const aptosFamilies = [
+    'Aptos',
+    'Aptos Display',
+    'Aptos Mono',
+    'Aptos Narrow',
+    'Aptos Serif'
+  ];
+  const result = createFontCatalogueCollection({
+    catalogue: makeCatalogue([]),
+    details: { schemaVersion: 1, families: [] },
+    systemFonts: windowsFonts(aptosFamilies.map(family => installedFace(family)))
+  });
+
+  assert.deepEqual(
+    result.families.map(family => family.familyName),
+    aptosFamilies
+  );
+  for (const family of result.families) {
+    assert.equal(family.category, 'System Fonts');
+    assert.deepEqual(family.collections, ['System Fonts']);
+    assert.equal(family.availability, undefined);
+  }
+  assert.equal(JSON.stringify(result).includes('assets/fonts'), false);
+  assert.equal(JSON.stringify(result).includes('sha256'), false);
+  assert.equal(JSON.stringify(result).includes('https://'), false);
+});
+
+test('does not invent Aptos families when the operating system reports none installed', () => {
+  const result = createFontCatalogueCollection({
+    catalogue: makeCatalogue([]),
+    details: { schemaVersion: 1, families: [] },
+    systemFonts: windowsFonts([])
+  });
+
+  assert.deepEqual(result.families, []);
+});
+
 test('does not mark an uninstalled catalogue font ready just because another package is installed', () => {
   const inter = makeFont();
   const cascadia = makeFont('Cascadia Code', 'microsoft-cascadia-code');
