@@ -287,3 +287,16 @@ test('labels OS-discovered local fonts in the System Fonts collection', () => {
   assert.equal(aptos.category, 'System Fonts');
   assert.deepEqual(aptos.collections, ['System Fonts']);
 });
+
+test('rejects duplicate font collection tags while accepting a single primary category tag', () => {
+  const font = makeFont('Collection Sans', 'collection-sans');
+  const details = makeDetails(font);
+  details.families[0].category = 'Sans Serif';
+  details.families[0].collections = ['Sans Serif', 'Variable Fonts'];
+  const result = createFontCatalogueCollection({ catalogue: makeCatalogue([font]), details });
+  assert.deepEqual(result.families[0].collections, ['Sans Serif', 'Variable Fonts']);
+
+  const duplicate = structuredClone(details);
+  duplicate.families[0].collections = ['Sans Serif', 'Sans Serif'];
+  assert.throws(() => createFontCatalogueCollection({ catalogue: makeCatalogue([font]), details: duplicate }), /duplicate values/i);
+});
