@@ -28,8 +28,12 @@ function requireText(value, label) {
 function normalizeCollections(category, value, label) {
   if (value !== undefined && !Array.isArray(value)) fail(label + ' must be an array of strings.');
   const values = value === undefined ? [] : value;
-  const seen = new Set([category]);
-  const result = [category];
+  const result = [];
+  const seen = new Set();
+  if (category) {
+    result.push(category);
+    seen.add(category);
+  }
   for (const [index, item] of values.entries()) {
     const exact = requireText(item, label + '[' + index + ']');
     if (seen.has(exact)) {
@@ -39,7 +43,7 @@ function normalizeCollections(category, value, label) {
     seen.add(exact);
     result.push(exact);
   }
-  return result;
+  return result.length ? result : undefined;
 }
 
 function normalizeInstalledIds(value) {
@@ -159,7 +163,7 @@ function normalizeCatalogueFamilies(catalogue, details, installedIds) {
     }
 
     const category = detail.category === undefined
-      ? 'Other'
+      ? undefined
       : requireText(detail.category, familyName + '.category');
     const collections = normalizeCollections(category, detail.collections, familyName + '.collections');
     const faces = font.files.map((file, fileIndex) => {
@@ -176,8 +180,8 @@ function normalizeCatalogueFamilies(catalogue, details, installedIds) {
     const ready = installedIds.has(id);
     return {
       familyName,
-      category,
-      collections,
+      ...(category ? { category } : {}),
+      ...(collections ? { collections } : {}),
       faces,
       ...(ready ? {} : {
         availability: 'download-required',
