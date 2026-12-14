@@ -153,7 +153,7 @@ npm run native:test:linux
 npm run native:test:windows
 ```
 
-The routine [quality workflow](.github/workflows/quality.yml) runs on GitHub-hosted Ubuntu with read-only `contents: read` permission, immutable action pins, Node.js 26.14.0 and no persisted checkout credentials. It runs `npm run verify` for the JavaScript contracts and adapter tests. A separate [manual Core Text workflow](.github/workflows/coretext-smoke.yml) is available for macOS helper builds and native acceptance; it runs only when manually dispatched and is not part of routine pull-request or push checks. Neither workflow by itself proves Windows native acceptance.
+The routine [quality workflow](.github/workflows/quality.yml) runs on GitHub-hosted Ubuntu with read-only `contents: read` permission, immutable action pins, Node.js 26.14.0 and no persisted checkout credentials. It runs `npm run verify` for the JavaScript contracts and adapter tests. The new [native collector matrix](.github/workflows/native-collectors.yml) is intended to build and run live acceptance tests for Linux Fontconfig, macOS Core Text and Windows DirectWrite on their matching GitHub-hosted runners for pull requests and pushes. Its first exact-head attempt and one retry failed without step details or downloadable logs, so no native acceptance is claimed from those runs. The separate [manual Core Text workflow](.github/workflows/coretext-smoke.yml) remains available for a focused macOS build and test.
 
 ## Verification status
 
