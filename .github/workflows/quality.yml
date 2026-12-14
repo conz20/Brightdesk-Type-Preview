@@ -16,7 +16,7 @@ concurrency:
 jobs:
   quality:
     name: Node.js and font adapter contract verification on Ubuntu
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Check out Brightdesk Type Preview
