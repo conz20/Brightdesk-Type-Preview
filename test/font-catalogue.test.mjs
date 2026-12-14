@@ -258,3 +258,32 @@ test('rejects parent traversal and backslash package paths', () => {
     details: makeDetails(backslash)
   }), /unsafe package asset path/i);
 });
+
+
+test('preserves canonical family category and discovery collections from face details', () => {
+  const font = makeFont('Editorial Serif', 'editorial-serif');
+  const details = makeDetails(font);
+  details.families[0].category = 'Serif';
+  details.families[0].collections = ['Serif', 'Display and Decorative'];
+
+  const result = createFontCatalogueCollection({
+    catalogue: makeCatalogue([font]),
+    details
+  });
+
+  assert.equal(result.families[0].category, 'Serif');
+  assert.deepEqual(result.families[0].collections, ['Serif', 'Display and Decorative']);
+});
+
+test('labels OS-discovered local fonts in the System Fonts collection', () => {
+  const font = makeFont('Local Test Sans', 'local-test-sans');
+  const result = createFontCatalogueCollection({
+    catalogue: makeCatalogue([font]),
+    details: makeDetails(font),
+    systemFonts: windowsFonts([installedFace('Aptos', 'Aptos Display')])
+  });
+  const aptos = result.families.find(family => family.familyName === 'Aptos');
+
+  assert.equal(aptos.category, 'System Fonts');
+  assert.deepEqual(aptos.collections, ['System Fonts']);
+});
