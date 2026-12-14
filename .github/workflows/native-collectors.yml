@@ -10,6 +10,9 @@ on:
       - "src/native-system-fonts.mjs"
       - "src/system-fonts.mjs"
       - "test/**"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/**"
   push:
     branches: [main]
     paths:
@@ -19,6 +22,9 @@ on:
       - "src/native-system-fonts.mjs"
       - "src/system-fonts.mjs"
       - "test/**"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/**"
   workflow_dispatch:
 
 permissions:
