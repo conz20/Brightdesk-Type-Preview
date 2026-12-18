@@ -1,6 +1,6 @@
 # Local system-font discovery and Microsoft compatibility
 
-**Status:** Adapter orchestration and metadata normalisation are implemented. The macOS Core Text collector has passed a real Mac release build and three live acceptance tests. The Linux Fontconfig collector has passed a Debian 13 native build and all three integration tests, discovering 424 families and 2,529 faces. Those focused Linux tests used Node.js 22.16.0; full Linux verification under required Node.js 26.14.0 remains pending. Windows DirectWrite build/runtime acceptance, product packaging and live rendering remain outstanding.
+**Status:** Adapter orchestration and metadata normalisation are implemented. The reviewed native collector sources for Windows DirectWrite, macOS Core Text and Linux Fontconfig have now been built, staged and live-tested on Node.js 26.14.0 in public consuming-repository workflows: Suite PR [#199](https://github.com/conz20/Brightdesk-suite/pull/199), native matrix [#49207948991](https://github.com/conz20/Brightdesk-suite/actions/runs/49207948991), and Pages PR [#308](https://github.com/conz20/Brightdesk-Pages/pull/308), native matrix [#49211576925](https://github.com/conz20/Brightdesk-Pages/actions/runs/49211576925). Each platform exercised the helper through the trusted host adapter and passed its live acceptance tests, including metadata privacy checks. The Suite PR also passed its macOS universal installer/resource verification [#49207949065](https://github.com/conz20/Brightdesk-suite/actions/runs/49207949065), including both `arm64` and `x86_64` helper slices. Type Preview's own private-repository quality and native workflow runs still fail before runner assignment (`runner_id: 0`, no steps and no usable logs); those failures do not establish a native compiler/source failure. The Pages and Suite integrations remain open draft PRs, not merged product-main features. Pages standalone installer artifacts and real installed-app rendering/save/reopen checks remain outstanding.
 
 ## Goal
 
@@ -70,7 +70,8 @@ The metadata API does not scan the OS, open font files, install fonts or make ne
 - Every family must have approved redistribution and application-embedding permissions, a safe package ID, a version and exact inspected full-face names.
 - A family is marked ready only when its exact package ID appears in the host-supplied `installedPackageIds` list. The host must source that list from the locally verified Brightdesk font store or first-install package manifest; never infer it from the catalogue alone.
 - Other approved families remain visible as `download-required`, with their stable package ID and version for the shared picker.
-- Local operating-system records are retained separately in the combined collection. They preserve their original OS family/face names and carry no Brightdesk asset paths, hashes or source URLs.
+- Local operating-system records are retained separately in the combined collection. They preserve their original OS family/face names, carry the presentation category and collection tag `System Fonts`, and have no Brightdesk asset paths, hashes or source URLs. This tag is added by the adapter for organisation only; it does not change the family name, claim ownership or make an uninstalled font appear.
+- Proprietary Office families such as Aptos, Aptos Display, Aptos Mono, Aptos Narrow and Aptos Serif appear only when the local operating-system collector actually reports them. Those names are compatibility test cases, not a hard-coded downloadable catalogue or a promise that every device has them installed.
 - Font asset paths, checksums, licence records and upstream URLs are deliberately stripped before the collection reaches the UI.
 
 For the initial 0.1.0 install, the host may mark only those approved Google or redistributable Microsoft family IDs as ready after the full local package has been verified and copied into the shared store. This is a required host-side acceptance condition, not a claim that the installer or shared store is already implemented. Future catalogue entries remain visible but unavailable until the Brightdesk update handler verifies and installs their package. The Design System picker delegates download requests to the host application's Brightdesk-controlled update channel; it does not fetch files or write to disk.
@@ -87,7 +88,7 @@ Core Text's normalized weight trait is converted to an approximate CSS weight on
 
 The owner ran `npm run native:build:macos` and `npm run native:test:macos` on a Mac using Node.js 24.22.2. The Swift release build completed, and all three live Core Text acceptance tests passed. The recorded run was on commit `d79acb7c48b048c9f192948902cfa4cb51376b4e`; the follow-up commit `027dff1b5f56c26f34a7804653649f0b209b7e72` changes only Linux and Windows collector test files, not the Core Text source or macOS test. The helper is not yet added to the Suite or ten product packaging pipelines.
 
-### Windows — DirectWrite source added; Windows build pending
+### Windows — DirectWrite native build and live acceptance passed in consuming repositories
 
 The native C++ helper is in [native/windows-font-discovery](../native/windows-font-discovery/README.md). It uses `IDWriteFactory::GetSystemFontCollection`, enumerates the returned system families and faces, selects family names for the current Windows user locale (then en-US, then the first available locale), and returns full/PostScript face names, weight and style.
 
@@ -95,11 +96,11 @@ The collector queries `IDWriteFont3::GetLocality` and includes a face only when 
 
 For variable faces, the helper queries `IDWriteFontFace5` and its `IDWriteFontResource`, reading `DWRITE_FONT_AXIS_RANGE`, default axis values and variable-axis attributes. It keeps actual four-character tags/ranges and uses the exact default for `wght`. A `wght` default that cannot be represented by Brightdesk's integer weight contract is rejected rather than rounded. DirectWrite's variable-axis structures and interfaces are available from Windows 10 Build 16299 (version 1709); older systems can still return static face metadata only where the locality interface exists ([IDWriteFontFace5](https://learn.microsoft.com/en-us/windows/win32/api/dwrite_3/nn-dwrite_3-idwritefontface5), [DWRITE_FONT_AXIS_RANGE](https://learn.microsoft.com/en-us/windows/win32/api/dwrite_3/ns-dwrite_3-dwrite_font_axis_range), [GetDefaultFontAxisValues](https://learn.microsoft.com/en-us/windows/win32/api/dwrite_3/nf-dwrite_3-idwritefontresource-getdefaultfontaxisvalues), [DWRITE_FONT_AXIS_TAG](https://learn.microsoft.com/en-us/windows/win32/api/dwrite_3/ne-dwrite_3-dwrite_font_axis_tag), [DirectWrite axis-tag macro](https://learn.microsoft.com/en-us/windows/win32/api/dwrite_3/nf-dwrite_3-dwrite_make_font_axis_tag)).
 
-The JavaScript bridge is exported as `createWindowsDirectWriteAdapter`. It requires an executable file beneath the explicitly trusted resources directory, launches without a shell or arguments, restricts the inherited environment and bounds runtime/output. Build and test on Windows with `npm run native:test:windows`; this command uses CMake and Visual Studio. The source is present, but no Windows SDK build or run has been performed yet.
+The JavaScript bridge is exported as `createWindowsDirectWriteAdapter`. It requires an executable file beneath the explicitly trusted resources directory, launches without a shell or arguments, restricts the inherited environment and bounds runtime/output. Build and live acceptance have passed on a GitHub-hosted Windows runner in Suite PR #199 and Pages PR #308, including execution through the trusted host adapter, DirectWrite enumeration, and checks that output contains no font paths, file hashes or remote URLs. The Type Preview repository's own private workflow did not start because GitHub allocated no runner; use the consuming-repository runs above as the current native acceptance evidence, not as a claim that Type Preview's own CI passed.
 
 See [Microsoft's DirectWrite font enumeration guidance](https://learn.microsoft.com/en-us/windows/win32/directwrite/introducing-directwrite).
 
-### Linux — Fontconfig native build and live tests passed
+### Linux — Fontconfig native build and live acceptance passed
 
 The native C helper is in [native/linux-font-discovery](../native/linux-font-discovery/README.md). It uses Fontconfig `FcFontList` and typed pattern accessors directly, not the `fc-list` command. It collects family, style, full face name, PostScript name, weight and slant; maps Fontconfig weight values to OpenType numbers with `FcWeightToOpenTypeDouble`; groups faces by exact family name; and emits the common JSON contract. It requires the local Fontconfig runtime library (minimum 2.12.92 for the weight conversion API).
 
@@ -149,17 +150,15 @@ Therefore:
 
 ## Acceptance tests
 
-The complete platform-neutral JavaScript verification suite passed on macOS with Node.js 24.22.2: 40 passed, 0 failed, 0 skipped. The macOS Core Text release build and three live native acceptance tests also passed on an owner Mac. The Linux Fontconfig collector passed its native build and all three integration tests on Debian GNU/Linux 13 with Fontconfig 2.15.0. The live collector reported 424 families and 2,529 faces and emitted no font paths, hashes or URLs. The focused Linux native test command used Node.js 22.16.0, so the full Linux `npm run verify` under Node.js 24.22.2 remains pending. The DirectWrite C++ source and corrected Windows test harness are present, but no Windows SDK build or runtime test has been executed. Full platform parity, product packaging and visual rendering remain outstanding.
+The latest consuming-repository exact-head acceptance on Node.js 26.14.0 passed all three platform builds and live tests: Linux Fontconfig, macOS Core Text and Windows DirectWrite. The Suite native matrix [#49207948991](https://github.com/conz20/Brightdesk-suite/actions/runs/49207948991) and Pages native matrix [#49211576925](https://github.com/conz20/Brightdesk-Pages/actions/runs/49211576925) each built and staged the platform helper, exercised it through the trusted host adapter and ran the matching native collector tests. Checks cover valid OS metadata and the absence of font paths, file hashes and remote URLs. Separately, Suite's macOS universal installer/resource verification [#49207949065](https://github.com/conz20/Brightdesk-suite/actions/runs/49207949065) confirmed the helper inside the packaged app with both `arm64` and `x86_64` slices. Type Preview's own quality and matrix jobs remain blocked before runner assignment (`runner_id: 0`, zero steps), so no test command ran in those private-repository jobs. This is distinct from the successful public consuming-repository acceptance above. The Pages standalone installer matrix has not yet produced artifacts; no installed-app GUI, save/reopen or cross-platform visual-rendering acceptance is claimed.
 
-Remaining platform acceptance tests:
-- Run the full Linux `npm run verify` suite with the required Node.js 26.14.0 runtime. The Linux Fontconfig native build and three live collector integration tests already pass.
-- Implement and verify Windows DirectWrite.
-- Discover installed system fonts on Windows, macOS and Linux without network access.
-- Preserve exact family/face names and identify duplicate family names with different faces.
-- Test the Microsoft core family set when each family is installed; skip only when the host genuinely lacks that family, and report the missing coverage.
-- Test regular, italic, bold, bold italic, semilight, condensed and variable instances where present.
-- Verify variation axes and glyph coverage from actual face metadata.
+Remaining acceptance work:
+- Resolve the Type Preview private-repository runner-allocation issue so its own quality and native matrix can produce traceable exact-head CI results. The native source has independently passed public consuming-repository build/live acceptance.
+- Build the standalone Pages Windows, macOS and Linux installer artifacts and verify the helper is present inside each packaged app; verify both macOS universal architecture slices.
+- Complete real installed-app launch, local font-menu, preview, document save/reopen and offline-mode checks on Windows, macOS and Linux.
+- Verify the Microsoft core family set only when each exact family is actually installed on the host; never invent absent families.
+- Continue coverage for regular, italic, bold, bold italic, semilight, condensed and variable instances where present.
+- Verify variation axes, face names and glyph coverage from actual OS metadata.
 - Verify unavailable Microsoft cloud fonts never trigger a download, login or network request.
-- Verify system font records do not require Brightdesk asset paths, checksums or Brightdesk redistribution approval.
-- Verify document embedding checks are separate from application-bundling checks.
-- Run offline and airplane-mode preview tests.
+- Keep system-font records free of Brightdesk asset paths, checksums, remote URLs and redistribution claims.
+- Keep document embedding checks separate from application-bundling checks.

@@ -241,8 +241,15 @@ export function createFontCatalogueCollection({
   const installedIds = normalizeInstalledIds(installedPackageIds);
   const catalogueFamilies = normalizeCatalogueFamilies(catalogue, details, installedIds);
   const system = normalizeOptionalSystemFonts(systemFonts);
+  const systemFamilies = system
+    ? system.families.map(family => ({
+      ...family,
+      category: 'System Fonts',
+      collections: ['System Fonts']
+    }))
+    : [];
   const families = system
-    ? [...catalogueFamilies, ...system.families]
+    ? [...catalogueFamilies, ...systemFamilies]
     : catalogueFamilies;
 
   families.sort((left, right) =>

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 const workflow = fs.readFileSync(new URL('../.github/workflows/quality.yml', import.meta.url), 'utf8');
 const coretextWorkflow = fs.readFileSync(new URL('../.github/workflows/coretext-smoke.yml', import.meta.url), 'utf8');
+const nativeCollectorsWorkflow = fs.readFileSync(new URL('../.github/workflows/native-collectors.yml', import.meta.url), 'utf8');
 const packageJson = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 const packageLock = JSON.parse(fs.readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
 const runtimeChecker = fs.readFileSync(new URL('../scripts/check-node-version.mjs', import.meta.url), 'utf8');
@@ -46,4 +47,26 @@ test('the macOS Core Text build and acceptance tests are available as a manual-o
   assert.ok(coretextWorkflow.includes('npm run native:test:macos'));
   assert.ok(!coretextWorkflow.includes('pull_request:'));
   assert.ok(!coretextWorkflow.includes('push:'));
+});
+
+test('native collector matrix builds and exercises all three operating systems on Node.js 26.14.0', () => {
+  assert.ok(nativeCollectorsWorkflow.includes('pull_request:'));
+  assert.ok(nativeCollectorsWorkflow.includes('push:'));
+  assert.ok(nativeCollectorsWorkflow.includes('workflow_dispatch:'));
+  assert.ok(nativeCollectorsWorkflow.includes('contents: read'));
+  assert.ok(nativeCollectorsWorkflow.includes('runs-on: ${{ matrix.os }}'));
+  assert.ok(nativeCollectorsWorkflow.includes('ubuntu-latest'));
+  assert.ok(nativeCollectorsWorkflow.includes('macos-latest'));
+  assert.ok(nativeCollectorsWorkflow.includes('windows-latest'));
+  assert.ok(nativeCollectorsWorkflow.includes('node-version: 26.14.0'));
+  assert.ok(nativeCollectorsWorkflow.includes('npm run verify'));
+  assert.ok(nativeCollectorsWorkflow.includes('"package.json"'));
+  assert.ok(nativeCollectorsWorkflow.includes('"package-lock.json"'));
+  assert.ok(nativeCollectorsWorkflow.includes('"scripts/**"'));
+  assert.ok(nativeCollectorsWorkflow.includes('npm run native:build:linux'));
+  assert.ok(nativeCollectorsWorkflow.includes('npm run native:test:linux'));
+  assert.ok(nativeCollectorsWorkflow.includes('npm run native:build:macos'));
+  assert.ok(nativeCollectorsWorkflow.includes('npm run native:test:macos'));
+  assert.ok(nativeCollectorsWorkflow.includes('npm run native:test:windows'));
+  assert.doesNotMatch(nativeCollectorsWorkflow, /npm publish|gh release create|git push/);
 });

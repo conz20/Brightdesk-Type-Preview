@@ -1,0 +1,101 @@
+name: Brightdesk Type Preview native collector matrix
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - "native/**"
+      - "src/font-catalogue.mjs"
+      - "src/native-system-fonts.mjs"
+      - "src/system-fonts.mjs"
+      - "test/**"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/**"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/**"
+      - "native/**"
+      - "src/font-catalogue.mjs"
+      - "src/native-system-fonts.mjs"
+      - "src/system-fonts.mjs"
+      - "test/**"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-type-preview-native-collectors-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  collectors:
+    name: Build and test ${{ matrix.label }} system-font collector
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+            label: Linux Fontconfig
+          - os: macos-latest
+            platform: macos
+            label: macOS Core Text
+          - os: windows-latest
+            platform: windows
+            label: Windows DirectWrite
+    steps:
+      - name: Check out Brightdesk Type Preview
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+          package-manager-cache: false
+
+      - name: Verify exact Node.js runtime
+        shell: bash
+        run: test "$(node --version)" = "v26.14.0"
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run shared Type Preview contract checks
+        run: npm run verify
+
+      - name: Install Linux Fontconfig runtime
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends fontconfig libfontconfig1
+
+      - name: Build Linux Fontconfig collector
+        if: matrix.platform == 'linux'
+        run: npm run native:build:linux
+
+      - name: Run live Linux Fontconfig acceptance tests
+        if: matrix.platform == 'linux'
+        run: npm run native:test:linux
+
+      - name: Build macOS Core Text collector
+        if: matrix.platform == 'macos'
+        run: npm run native:build:macos
+
+      - name: Run live macOS Core Text acceptance tests
+        if: matrix.platform == 'macos'
+        run: npm run native:test:macos
+
+      - name: Build and test Windows DirectWrite collector
+        if: matrix.platform == 'windows'
+        run: npm run native:test:windows
