@@ -25,6 +25,30 @@ function requireText(value, label) {
   return value;
 }
 
+function normalizeCollections(category, value, label) {
+  if (value !== undefined && !Array.isArray(value)) fail(label + ' must be an array of strings.');
+  const values = value === undefined ? [] : value;
+  const result = [];
+  const seen = new Set();
+  const supplied = new Set();
+  if (category) {
+    result.push(category);
+    seen.add(category);
+  }
+  for (const [index, item] of values.entries()) {
+    const exact = requireText(item, label + '[' + index + ']');
+    if (supplied.has(exact)) fail(label + ' contains duplicate values.');
+    supplied.add(exact);
+    if (seen.has(exact)) {
+      if (exact === category) continue;
+      fail(label + ' repeats the primary category inconsistently.');
+    }
+    seen.add(exact);
+    result.push(exact);
+  }
+  return result.length ? result : undefined;
+}
+
 function normalizeInstalledIds(value) {
   if (!Array.isArray(value)) fail('installedPackageIds must be an array.');
   const result = new Set();
@@ -141,6 +165,17 @@ function normalizeCatalogueFamilies(catalogue, details, installedIds) {
       detailByPath.set(detailPath, detailFile);
     }
 
+    const category = detail.category === undefined
+      ? undefined
+      : requireText(detail.category, familyName + '.category');
+    if (font.category !== category) fail(familyName + ' category metadata does not match catalogue/fonts.json.');
+    const collections = normalizeCollections(category, detail.collections, familyName + '.collections');
+    const catalogueCollections = font.collections === undefined
+      ? undefined
+      : normalizeCollections(font.category, font.collections, familyName + '.catalogue.collections');
+    if (JSON.stringify(catalogueCollections || null) !== JSON.stringify(collections || null)) {
+      fail(familyName + ' collection metadata does not match catalogue/fonts.json.');
+    }
     const faces = font.files.map((file, fileIndex) => {
       if (!isRecord(file)) fail(familyName + '.files[' + fileIndex + '] must be an object.');
       const filePath = requireText(file.path, familyName + '.files[' + fileIndex + '].path');
@@ -155,6 +190,8 @@ function normalizeCatalogueFamilies(catalogue, details, installedIds) {
     const ready = installedIds.has(id);
     return {
       familyName,
+      ...(category ? { category } : {}),
+      ...(collections ? { collections } : {}),
       faces,
       ...(ready ? {} : {
         availability: 'download-required',
@@ -172,11 +209,19 @@ function normalizeOptionalSystemFonts(systemFonts) {
     fail('systemFonts.source must identify local system fonts.');
   }
   assertOnlyKeys(systemFonts, ['source', 'platform', 'provider', 'families'], 'systemFonts');
-  return normalizeSystemFontCollection({
+  const normalized = normalizeSystemFontCollection({
     platform: systemFonts.platform,
     provider: systemFonts.provider,
     families: systemFonts.families
   });
+  return {
+    ...normalized,
+    families: normalized.families.map(family => ({
+      ...family,
+      category: 'System Fonts',
+      collections: ['System Fonts']
+    }))
+  };
 }
 
 /**
