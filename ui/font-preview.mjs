@@ -266,6 +266,7 @@ export async function mountFontPreview(root, { bridge }) {
 
   async function draw() {
     const turn = drawing += 1;
+    stage.setAttribute('aria-busy', 'true');
     for (const tab of tabs.children) {
       const chosen = tab.dataset.view === state.view;
       tab.setAttribute('aria-selected', String(chosen));
@@ -279,7 +280,7 @@ export async function mountFontPreview(root, { bridge }) {
     const content = await buildView();
     if (turn !== drawing) return;
     stage.replaceChildren(...content);
-    stage.dataset.drawn = String(turn);
+    stage.setAttribute('aria-busy', 'false');
   }
 
   category.append(option(['all', 'All categories']), ...listCategories(library.families).map(item => option([item, item])));

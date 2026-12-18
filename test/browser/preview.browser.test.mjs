@@ -37,7 +37,7 @@ const type = (selector, value) => {
 const click = selector => { const node = document.querySelector(selector); node?.click(); return Boolean(node); };
 const clickText = text => { const node = [...document.querySelectorAll('button')].find(item => item.textContent.startsWith(text)); node?.click(); return Boolean(node); };
 const specimen = () => {
-  const node = document.querySelector('.bd-stage .bd-specimen');
+  const node = document.querySelector('.bd-stage[aria-busy=false] .bd-specimen');
   if (!node) return null;
   const range = document.createRange();
   range.selectNodeContents(node);
