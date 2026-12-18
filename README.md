@@ -12,6 +12,7 @@ The font browser, font picker and typography preview shared by Brightdesk Pages,
 - Download a font to preview it inside Brightdesk before installing it on the computer.
 - Choose fonts from a compact picker for application toolbars.
 - Work offline with every bundled, downloaded and installed font.
+- See which fonts are online and which work offline, with the list following your connection. See [online and offline](docs/integration.md#online-and-offline).
 
 ## Try it
 

@@ -24,6 +24,7 @@ export async function mountFontPreview(root, { bridge }) {
 
   // Left side: search, filters and the list of fonts.
   const count = el('p', { class: 'bd-count', role: 'status' });
+  const connection = el('p', { class: 'bd-connection', role: 'status' });
   const list = createFontList({ label: 'Fonts', loader, onSelect: selectFamily });
   const option = ([value, text]) => el('option', { value, text });
   const search = el('input', { class: 'bd-input', type: 'search', placeholder: 'Search fonts', 'aria-label': 'Search fonts', oninput: () => { state.query = search.value; refreshList(); } });
@@ -31,7 +32,9 @@ export async function mountFontPreview(root, { bridge }) {
     if (event.key === 'ArrowDown') { event.preventDefault(); list.root.focus(); list.handleKey('ArrowDown'); }
   });
   const availability = el('select', { class: 'bd-input', 'aria-label': 'Availability', onchange: () => { state.availability = availability.value; refreshList(); } },
-    [['all', 'All fonts'], ['ready', 'Ready to use'], ['installed', 'On this computer'], ['download', 'Can be downloaded']].map(option));
+    option(['all', 'All fonts']),
+    el('optgroup', { label: 'Offline' }, [['ready', 'Ready to use'], ['installed', 'On this computer']].map(option)),
+    el('optgroup', { label: 'Online' }, option(['download', 'Can be downloaded'])));
   const category = el('select', { class: 'bd-input', 'aria-label': 'Category', onchange: () => { state.category = category.value; refreshList(); } });
   const updates = bridge.refreshCatalogue && el('button', { class: 'bd-button bd-quiet', type: 'button', text: 'Check for new fonts', onclick: () => act('Checking for new fonts…', async () => {
     const { updated } = await bridge.refreshCatalogue();
@@ -63,7 +66,7 @@ export async function mountFontPreview(root, { bridge }) {
 
   root.replaceChildren(el('div', { class: 'bd-type bd-browser' },
     el('section', { class: 'bd-side', 'aria-label': 'Choose a font' },
-      el('h1', { class: 'bd-heading', text: 'Fonts' }), search, el('div', { class: 'bd-filters' }, availability, category), count, list.root, updates),
+      el('h1', { class: 'bd-heading', text: 'Fonts' }), search, el('div', { class: 'bd-filters' }, availability, category), count, list.root, connection, updates),
     el('main', { class: 'bd-main' }, el('header', { class: 'bd-header' }, el('div', {}, title, summary), actions), notice, tabs, controls, stage, details)));
 
   function currentStyle(family = state.family) {
@@ -71,7 +74,25 @@ export async function mountFontPreview(root, { bridge }) {
     return all.find(item => item.key === state.style) ?? all.find(item => item.style === 'normal' && item.weight === 400) ?? all[0];
   }
 
+  /** Say what works right now, and pause only the actions that need internet. */
+  function renderConnection() {
+    const offline = library.families.filter(canPreview).length.toLocaleString('en');
+    const online = Boolean(bridge.download) && navigator.onLine;
+    connection.dataset.online = String(online);
+    connection.textContent = online
+      ? `Online. ${offline} fonts also work offline.`
+      : `Offline. ${offline} fonts are ready to use.`;
+    if (updates) updates.disabled = !navigator.onLine;
+  }
+
+  function connectionChanged() {
+    renderConnection();
+    renderActions();
+    if (!canPreview(state.family)) draw();
+  }
+
   function refreshList() {
+    renderConnection();
     const matches = searchFamilies(library.families, state);
     count.textContent = `${matches.length.toLocaleString('en')} ${matches.length === 1 ? 'font' : 'fonts'}`;
     list.setItems(matches, state.family?.id);
@@ -122,7 +143,9 @@ export async function mountFontPreview(root, { bridge }) {
 
   function renderActions() {
     const { family } = state;
-    const button = (label, onclick, kind = '') => el('button', { class: `bd-button ${kind}`, type: 'button', text: label, disabled: state.busy, onclick });
+    const button = (label, onclick, kind = '', needsInternet = false) => el('button', {
+      class: `bd-button ${kind}`, type: 'button', text: label, disabled: state.busy || (needsInternet && !navigator.onLine), onclick
+    });
     const downloaded = family.distribution === 'official-download' && family.status === 'ready';
     const inCompare = state.compare.includes(family.id);
     actions.replaceChildren(...[
@@ -131,8 +154,8 @@ export async function mountFontPreview(root, { bridge }) {
           notice.textContent = `Downloading ${family.family}… ${Math.min(100, Math.round(receivedBytes / totalBytes * 100))}%`;
         });
         return `${family.family} is ready to use in Brightdesk, online or offline.`;
-      }), 'bd-primary'),
-      family.status === 'get-from-publisher' && bridge.openPublisherPage && button(`Get it from ${family.source.name}`, () => act('', () => bridge.openPublisherPage(family.id)), 'bd-primary'),
+      }), 'bd-primary', true),
+      family.status === 'get-from-publisher' && bridge.openPublisherPage && button(`Get it from ${family.source.name}`, () => act('', () => bridge.openPublisherPage(family.id)), 'bd-primary', true),
       canPreview(family) && button(inCompare ? 'Remove from compare' : 'Add to compare', () => {
         if (inCompare) state.compare = state.compare.filter(id => id !== family.id);
         else if (state.compare.length >= MAX_COMPARE) notice.textContent = `You can compare up to ${MAX_COMPARE} fonts.`;
@@ -252,7 +275,7 @@ export async function mountFontPreview(root, { bridge }) {
     }
     if (!canPreview(family)) {
       const help = family.status === 'download-required'
-        ? (bridge.download ? 'Download this font to preview it. It stays inside Brightdesk and is not installed on your computer unless you choose to.' : 'Open Brightdesk to download and preview this font.')
+        ? (bridge.download && !navigator.onLine ? 'This font is in the online catalogue. Connect to the internet to download it, then it will work offline too.' : bridge.download ? 'Download this font to preview it. It stays inside Brightdesk and is not installed on your computer unless you choose to.' : 'Open Brightdesk to download and preview this font.')
         : `${family.family} belongs to ${family.source.name}, so Brightdesk cannot supply it. Once it is installed on this computer it will appear here.${family.alternative ? ` ${family.alternative} is a free font with matching letter widths.` : ''}`;
       return [el('p', { class: 'bd-empty', text: help })];
     }
@@ -286,5 +309,13 @@ export async function mountFontPreview(root, { bridge }) {
   category.append(option(['all', 'All categories']), ...listCategories(library.families).map(item => option([item, item])));
   refreshList();
   renderFamily();
-  return { destroy: () => root.replaceChildren() };
+  addEventListener('online', connectionChanged);
+  addEventListener('offline', connectionChanged);
+  return {
+    destroy() {
+      removeEventListener('online', connectionChanged);
+      removeEventListener('offline', connectionChanged);
+      root.replaceChildren();
+    }
+  };
 }

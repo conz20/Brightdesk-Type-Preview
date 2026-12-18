@@ -40,6 +40,16 @@ await mountFontPicker(toolbar, { bridge: window.brightdeskFonts, value: 'Inter',
 
 `onChange` fires only once the font is on this computer. Save `family.family`, the original name, in documents so every application finds the same font. To draw that font in a document, use `createFamilyPreview` and load the face it names in `faceToLoad` through `bridge.loadFace`.
 
+## Online and offline
+
+| | Online part | Offline part |
+| --- | --- | --- |
+| Fonts | Catalogue fonts not downloaded yet | Bundled, downloaded and installed fonts |
+| What people can do | Download a font, check for new fonts, open a publisher's page | Browse the whole list, preview, compare, pick and install ready fonts |
+| Where it lives | Brightdesk-Fonts `download()` and `refreshCatalogue()` | Brightdesk-Fonts `snapshot()` and `readFace()`, and everything in this repository |
+
+The browser shows which part is in use and follows the connection while it is open. When the connection drops, only the online actions pause. A downloaded font moves to the offline part and stays there. Applications get both parts from the three steps above, with nothing extra to connect. Full details are in the [Brightdesk-Fonts online and offline guide](https://github.com/conz20/Brightdesk-Fonts/blob/main/docs/online-and-offline.md).
+
 ## Guarantees
 
 - The window never receives a file path or a download address.

@@ -202,6 +202,33 @@ test('downloaded fonts still preview offline, and a failed download is explained
   assert.deepEqual(tab.errors, []);
 });
 
+test('shows the online and offline parts and follows the connection', { timeout: 120_000 }, async t => {
+  const tab = await openPage({ host: makeHost() });
+  t.after(() => tab.close());
+  await tab.waitFor(ready);
+  const groups = await tab.evaluate(() => [...document.querySelectorAll('[aria-label=Availability] optgroup')].map(group => group.label));
+  assert.deepEqual(groups, ['Offline', 'Online']);
+  const status = text => document.querySelector('.bd-connection').textContent.startsWith(text);
+  await tab.waitFor(status, 'Online.');
+  await choose(tab, 'Pacifico', 'ofl-pacifico');
+
+  const connect = offline => tab.send('Network.emulateNetworkConditions', { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  const downloadDisabled = () => [...document.querySelectorAll('.bd-actions button')].find(button => button.textContent.startsWith('Download')).disabled;
+  await connect(true);
+  await tab.waitFor(status, 'Offline.');
+  await tab.waitFor(() => document.querySelector('.bd-empty')?.textContent.includes('Connect to the internet'));
+  assert.equal(await tab.evaluate(downloadDisabled), true);
+  await tab.screenshot('8-offline');
+  await choose(tab, 'Inter', 'inter');
+  assert.match((await tab.waitFor(specimen)).family, /Brightdesk inter/);
+
+  await choose(tab, 'Pacifico', 'ofl-pacifico');
+  await connect(false);
+  await tab.waitFor(status, 'Online.');
+  assert.equal(await tab.evaluate(downloadDisabled), false);
+  assert.deepEqual(tab.errors, []);
+});
+
 test('the font picker filters, downloads on choice and reports the family', { timeout: 120_000 }, async t => {
   const tab = await openPage({ host: makeHost() });
   t.after(() => tab.close());
