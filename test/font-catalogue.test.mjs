@@ -300,7 +300,7 @@ test('rejects parent traversal and backslash package paths', () => {
 
 
 test('preserves canonical family category and discovery collections from face details', () => {
-  const font = makeFont('Editorial Serif', 'editorial-serif');
+  const font = { ...makeFont('Editorial Serif', 'editorial-serif'), category: 'Serif', collections: ['Serif', 'Display and Decorative'] };
   const details = makeDetails(font);
   details.families[0].category = 'Serif';
   details.families[0].collections = ['Serif', 'Display and Decorative'];
@@ -328,7 +328,7 @@ test('labels OS-discovered local fonts in the System Fonts collection', () => {
 });
 
 test('rejects duplicate font collection tags while accepting a single primary category tag', () => {
-  const font = makeFont('Collection Sans', 'collection-sans');
+  const font = { ...makeFont('Collection Sans', 'collection-sans'), category: 'Sans Serif', collections: ['Sans Serif', 'Variable Fonts'] };
   const details = makeDetails(font);
   details.families[0].category = 'Sans Serif';
   details.families[0].collections = ['Sans Serif', 'Variable Fonts'];

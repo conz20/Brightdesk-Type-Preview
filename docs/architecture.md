@@ -1,5 +1,7 @@
 # Brightdesk Type Preview — Architecture
 
+> **Update, 18 December 2026:** The font browser, picker, application host and Brightdesk-Fonts integration are now implemented; see [integration.md](integration.md). Where this older design record describes them as outstanding, or describes the catalogue hand-off as a draft, the integration guide is current.
+
 **Status:** Implementation foundation present. Updated 13 November 2026. The repository now contains executable font-face resolution and a renderer-neutral preview-model API, system-font metadata normalisation and adapter orchestration, and native collectors for Windows DirectWrite, macOS Core Text and Linux Fontconfig. Product UI integration, packaging and complete cross-platform acceptance remain outstanding.
 
 ## 1. Design goals

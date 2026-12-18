@@ -49,7 +49,7 @@ function normalizeAxes(axes, weight, label) {
     if (![axis.min, axis.default, axis.max].every(Number.isFinite) || axis.min > axis.default || axis.default > axis.max) {
       fail(`${axisLabel} has an invalid axis range; expected finite min <= default <= max.`);
     }
-    if (axis.tag === 'wght' && axis.default !== weight) fail(`${axisLabel} wght default must match the face weight.`);
+    if (axis.tag === 'wght' && Math.round(axis.default) !== weight) fail(`${axisLabel} wght default must match the face weight.`);
     return { tag: axis.tag, min: axis.min, default: axis.default, max: axis.max };
   });
 }

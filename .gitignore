@@ -1,0 +1,4 @@
+node_modules/
+native/linux-font-discovery/build/
+native/macos-font-discovery/.build/
+native/windows-font-discovery/build/
