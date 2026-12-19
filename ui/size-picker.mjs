@@ -10,7 +10,7 @@ let nextSizeId = 0;
  */
 export function mountSizePicker(root, { choices, value = '', label = 'Font size', onChange = () => {} }) {
   applyStyles();
-  const id = `bd-size-${nextSizeId += 1}`;
+  const id = `bd-size-${(nextSizeId += 1)}`;
   let items = choices;
   let shown = value;
   let active = -1;
@@ -19,8 +19,17 @@ export function mountSizePicker(root, { choices, value = '', label = 'Font size'
 
   const list = el('div', { class: 'bd-size-list', role: 'listbox', id: `${id}-list`, 'aria-label': `${label} list` });
   const input = el('input', {
-    class: 'bd-input', id, type: 'text', inputmode: 'decimal', role: 'combobox', autocomplete: 'off', spellcheck: 'false', value: textOf(shown),
-    'aria-expanded': 'false', 'aria-controls': `${id}-list`, 'aria-autocomplete': 'list',
+    class: 'bd-input',
+    id,
+    type: 'text',
+    inputmode: 'decimal',
+    role: 'combobox',
+    autocomplete: 'off',
+    spellcheck: 'false',
+    value: textOf(shown),
+    'aria-expanded': 'false',
+    'aria-controls': `${id}-list`,
+    'aria-autocomplete': 'list',
     onfocus: () => input.select(),
     onclick: () => open(),
     oninput: () => {
@@ -31,20 +40,34 @@ export function mountSizePicker(root, { choices, value = '', label = 'Font size'
     },
     onkeydown
   });
-  const drop = createDropDown({ input, label, content: list, className: 'bd-size-popup', onOpen: open, onClose: () => { input.value = textOf(shown); } });
+  const drop = createDropDown({
+    input,
+    label,
+    content: list,
+    className: 'bd-size-popup',
+    onOpen: open,
+    onClose: () => {
+      input.value = textOf(shown);
+    }
+  });
 
   function mark(index) {
     active = index;
     [...list.children].forEach((row, at) => row.setAttribute('aria-selected', String(at === index)));
     const row = list.children[index];
-    if (!row) { input.removeAttribute('aria-activedescendant'); return; }
+    if (!row) {
+      input.removeAttribute('aria-activedescendant');
+      return;
+    }
     row.scrollIntoView({ block: 'nearest' });
     input.setAttribute('aria-activedescendant', row.id);
   }
 
   function open() {
     if (drop.isOpen()) return;
-    list.replaceChildren(...items.map((item, index) => el('div', { class: 'bd-size-row', role: 'option', id: `${id}-${index}`, text: item.text, onclick: () => choose(item) })));
+    list.replaceChildren(
+      ...items.map((item, index) => el('div', { class: 'bd-size-row', role: 'option', id: `${id}-${index}`, text: item.text, onclick: () => choose(item) }))
+    );
     drop.show();
     drop.place();
     mark(items.findIndex(item => item.value === shown || (!shown && item.text === readout)));
@@ -59,7 +82,10 @@ export function mountSizePicker(root, { choices, value = '', label = 'Font size'
   function onkeydown(event) {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (event.key === 'Escape') {
-      if (drop.isOpen()) { event.preventDefault(); event.stopPropagation(); }
+      if (drop.isOpen()) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
       drop.close();
     } else if (event.key === 'Tab') drop.close();
     else if (step) {
@@ -74,7 +100,9 @@ export function mountSizePicker(root, { choices, value = '', label = 'Font size'
 
   root.replaceChildren(drop.wrapper);
   return {
-    get value() { return shown; },
+    get value() {
+      return shown;
+    },
     /** `text` is shown when no listed size is chosen, such as the size at the cursor. */
     setValue(next, nextChoices = items, text = '') {
       items = nextChoices;
@@ -83,6 +111,9 @@ export function mountSizePicker(root, { choices, value = '', label = 'Font size'
       if (!drop.isOpen()) input.value = textOf(shown);
     },
     setDisabled: drop.setDisabled,
-    destroy() { drop.close(); drop.wrapper.remove(); }
+    destroy() {
+      drop.close();
+      drop.wrapper.remove();
+    }
   };
 }

@@ -9,10 +9,19 @@ const GAP = 4;
 export function createDropDown({ input, label, content, className = '', onOpen, onClose }) {
   const popup = el('div', { class: `bd-picker-popup ${className}`, popover: 'manual' }, content);
   const arrow = el('button', {
-    class: 'bd-picker-arrow', type: 'button', tabindex: -1, 'aria-label': `Show ${label.toLocaleLowerCase('en')} list`,
+    class: 'bd-picker-arrow',
+    type: 'button',
+    tabindex: -1,
+    'aria-label': `Show ${label.toLocaleLowerCase('en')} list`,
     // The arrow is for the mouse. From the keyboard, the box itself opens the list with the down arrow.
     onmousedown: event => event.preventDefault(),
-    onclick: () => { if (isOpen()) close(); else { input.focus(); onOpen(); } }
+    onclick: () => {
+      if (isOpen()) close();
+      else {
+        input.focus();
+        onOpen();
+      }
+    }
   });
   const wrapper = el('div', { class: 'bd-type bd-picker' }, el('label', { class: 'bd-visually-hidden', for: input.id, text: label }), input, arrow, popup);
   const isOpen = () => popup.matches(':popover-open');
@@ -25,8 +34,12 @@ export function createDropDown({ input, label, content, className = '', onOpen, 
     popup.style.left = `${Math.max(GAP, Math.min(box.left, innerWidth - width - GAP))}px`;
   }
 
-  const outside = event => { if (!wrapper.contains(event.target)) close(); };
-  const moved = event => { if (!popup.contains(event.target) && !input.contains(event.target)) close(); };
+  const outside = event => {
+    if (!wrapper.contains(event.target)) close();
+  };
+  const moved = event => {
+    if (!popup.contains(event.target) && !input.contains(event.target)) close();
+  };
   function listen(method) {
     document[method]('pointerdown', outside, true);
     document[method]('scroll', moved, true);
@@ -61,7 +74,14 @@ export function createDropDown({ input, label, content, className = '', onOpen, 
   });
 
   return {
-    wrapper, isOpen, place, show, close,
-    setDisabled(disabled) { input.disabled = disabled; arrow.disabled = disabled; }
+    wrapper,
+    isOpen,
+    place,
+    show,
+    close,
+    setDisabled(disabled) {
+      input.disabled = disabled;
+      arrow.disabled = disabled;
+    }
   };
 }
