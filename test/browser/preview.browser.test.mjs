@@ -261,7 +261,8 @@ test('the font picker filters, downloads on choice and reports the family', { ti
   const marks = () => [...document.querySelectorAll('.bd-picker-popup .bd-list-row')].map(row => [row.getAttribute('aria-label'), row.querySelector('.bd-cloud') !== null]);
   await tab.evaluate(type, '[role=combobox]', 'Lobster');
   await tab.waitFor(() => document.querySelectorAll('.bd-picker-popup .bd-list-row').length === 2);
-  assert.deepEqual(await tab.evaluate(marks), [['Lobster, Ready', false], ['Lobster Two, Download', true]], 'only the online font has the cloud');
+  assert.deepEqual(await tab.evaluate(marks), [['Lobster', false], ['Lobster Two, Download', true]], 'only the online font has the cloud');
+  assert.equal(await tab.evaluate(() => document.querySelectorAll('.bd-picker-popup .bd-badge').length), 1, 'an installed font shows only its name');
   await tab.screenshot('7-cloud');
   await tab.evaluate(type, '[role=combobox]', 'Lobster Two');
   await tab.waitFor(() => document.querySelectorAll('.bd-picker-popup .bd-list-row').length === 1);
@@ -275,7 +276,7 @@ test('the font picker filters, downloads on choice and reports the family', { ti
   assert.equal(await tab.evaluate(() => document.querySelector('[role=combobox]').value), 'Lobster Two');
   await tab.evaluate(type, '[role=combobox]', 'Lobster Two');
   await tab.waitFor(() => document.querySelector('.bd-picker-popup:popover-open .bd-list-row') !== null);
-  assert.deepEqual(await tab.evaluate(marks), [['Lobster Two, Ready', false]], 'the cloud goes once the font is downloaded');
+  assert.deepEqual(await tab.evaluate(marks), [['Lobster Two', false]], 'the cloud goes once the font is downloaded');
   assert.deepEqual(tab.errors, []);
 });
 
