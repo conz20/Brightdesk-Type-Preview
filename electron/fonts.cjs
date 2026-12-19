@@ -51,8 +51,7 @@ function installFonts(electron, {
   const { app, ipcMain, protocol, session, shell, webContents } = electron;
   protocol.registerSchemesAsPrivileged([{ scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 
-  const { createFontLibrary } = require(path.join(fontsRoot, 'src', 'index.mjs'));
-  const { defaultStoreDir } = require(path.join(fontsRoot, 'bin', 'brightdesk-fonts.mjs'));
+  const { createFontLibrary, defaultStoreDir } = require(path.join(fontsRoot, 'src', 'index.mjs'));
   const library = createFontLibrary({ storeDir: defaultStoreDir(), ...libraryOptions });
   const ownPages = pathToFileURL(appRoot + path.sep).href;
   const isOwnPage = url => url.startsWith(ownPages);

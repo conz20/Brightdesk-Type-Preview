@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 const PREVIEW = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PARTS = [
-  ['brightdesk-fonts', ['src', 'bin', 'assets', 'licenses', 'package.json', 'catalogue/fonts.json', 'catalogue/font-details.json', 'catalogue/download-index.json', 'catalogue/system-only-fonts.json']],
+  ['brightdesk-fonts', ['src', 'assets', 'licenses', 'package.json', 'catalogue/fonts.json', 'catalogue/font-details.json', 'catalogue/download-index.json', 'catalogue/system-only-fonts.json']],
   ['brightdesk-type-preview', ['src', 'ui', 'electron', 'package.json']]
 ];
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
