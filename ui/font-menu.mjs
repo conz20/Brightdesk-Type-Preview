@@ -70,12 +70,17 @@ function openBrowser(bridge, near, value, use) {
     .catch(() => { body.textContent = 'The font list could not be opened. Close this window and try again.'; });
 }
 
-const isDefault = option => option.value === '' || option.dataset.defaultFont !== undefined;
+/** The empty choice: the document's own font, or a readout of the font at the cursor (`data-font-readout`). */
+const isDefault = option => option.value === '';
 
 const labelOf = (select, fallback) => select.getAttribute('aria-label') || select.labels?.[0]?.textContent.trim() || fallback;
 
 /** Put a drop-down where the menu was, and keep the two in step. */
 function connect(select, host, picker, show, minimumWidth) {
+  // Products remember the selected text when their menu is pressed. The press now lands on the drop-down, so pass it on.
+  for (const type of ['pointerdown', 'mousedown']) {
+    host.addEventListener(type, () => { if (!host.contains(document.activeElement)) select.dispatchEvent(new Event(type)); }, true);
+  }
   const sync = () => {
     show();
     picker.setDisabled(select.disabled);
@@ -118,7 +123,7 @@ async function upgradeFont(select, bridge) {
     if (!optionFor(name)) select.add(new Option(name, name));
     pick(select, optionFor(name).value);
   }
-  const normal = options().find(isDefault);
+  const normal = select.dataset.fontReadout === undefined && options().find(isDefault);
   const picker = await mountFontPicker(host, {
     bridge, value: shown(), label: labelOf(select, 'Font'),
     onChange: family => use(family.family),
@@ -131,10 +136,10 @@ async function upgradeFont(select, bridge) {
 
 function upgradeSize(select) {
   const host = el('span', { class: 'bd-font-menu', 'data-kind': 'size' });
-  const choices = () => [...select.options].map(option => ({ value: option.value, text: option.text }))
+  const choices = () => [...select.options].filter(option => option.value).map(option => ({ value: option.value, text: option.text }))
     .sort((a, b) => Number.parseFloat(a.text) - Number.parseFloat(b.text) || 0);
   const picker = mountSizePicker(host, { choices: choices(), value: NATIVE_VALUE.get.call(select), label: labelOf(select, 'Font size'), onChange: value => pick(select, value) });
-  connect(select, host, picker, () => picker.setValue(NATIVE_VALUE.get.call(select), choices()), 62);
+  connect(select, host, picker, () => picker.setValue(NATIVE_VALUE.get.call(select), choices(), select.selectedOptions[0]?.text), 62);
 }
 
 if (FONT_MENUS && window.brightdeskFonts) {

@@ -14,7 +14,8 @@ export function mountSizePicker(root, { choices, value = '', label = 'Font size'
   let items = choices;
   let shown = value;
   let active = -1;
-  const textOf = wanted => items.find(item => item.value === wanted)?.text ?? wanted;
+  let readout = '';
+  const textOf = wanted => items.find(item => item.value === wanted)?.text ?? (wanted || readout);
 
   const list = el('div', { class: 'bd-size-list', role: 'listbox', id: `${id}-list`, 'aria-label': `${label} list` });
   const input = el('input', {
@@ -46,7 +47,7 @@ export function mountSizePicker(root, { choices, value = '', label = 'Font size'
     list.replaceChildren(...items.map((item, index) => el('div', { class: 'bd-size-row', role: 'option', id: `${id}-${index}`, text: item.text, onclick: () => choose(item) })));
     drop.show();
     drop.place();
-    mark(items.findIndex(item => item.value === shown));
+    mark(items.findIndex(item => item.value === shown || (!shown && item.text === readout)));
   }
 
   function choose(item) {
@@ -74,8 +75,10 @@ export function mountSizePicker(root, { choices, value = '', label = 'Font size'
   root.replaceChildren(drop.wrapper);
   return {
     get value() { return shown; },
-    setValue(next, nextChoices = items) {
+    /** `text` is shown when no listed size is chosen, such as the size at the cursor. */
+    setValue(next, nextChoices = items, text = '') {
       items = nextChoices;
+      readout = text;
       shown = next;
       if (!drop.isOpen()) input.value = textOf(shown);
     },
