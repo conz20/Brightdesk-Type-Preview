@@ -35,3 +35,11 @@ test('groups the fonts on a computer and reads their styles', () => {
   assert.deepEqual([source, platform, families.length], ['system', 'windows', 1]);
   assert.deepEqual(families[0].faces.map(face => [face.weight, face.style]), [[600, 'italic'], [350, 'normal'], [400, 'normal']]);
 });
+
+test('the size of the font window is never given to the dialogs of a product', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const styles = await readFile(new URL('../ui/styles.mjs', import.meta.url), 'utf8');
+  const rules = styles.split('\n').filter(line => /\.bd-dialog(?![\w-])/.test(line) && line.includes('{'));
+  assert.equal(rules.length, 3);
+  for (const rule of rules) assert.match(rule, /^\.bd-type\.bd-dialog/);
+});
