@@ -209,7 +209,7 @@ test('downloaded fonts still preview offline, and a failed download is explained
   await tab.waitFor(ready);
   await choose(tab, 'Lato', 'ofl-lato');
   assert.match((await tab.waitFor(specimen)).family, /Brightdesk ofl-lato/);
-  await choose(tab, 'Oswald', 'ofl-oswald');
+  await choose(tab, 'Abel', 'ofl-abel');
   assert.ok(await tab.evaluate(clickText, 'Download'));
   await tab.waitFor(() => document.querySelector('.bd-notice').textContent.includes('could not be reached'));
   assert.deepEqual(tab.errors, []);
@@ -223,7 +223,7 @@ test('shows the online and offline parts and follows the connection', { timeout:
   assert.deepEqual(groups, ['Offline', 'Online']);
   const status = text => document.querySelector('.bd-connection').textContent.startsWith(text);
   await tab.waitFor(status, 'Online.');
-  await choose(tab, 'Pacifico', 'ofl-pacifico');
+  await choose(tab, 'Abel', 'ofl-abel');
 
   const connect = offline => tab.send('Network.emulateNetworkConditions', { offline, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   const downloadDisabled = () => [...document.querySelectorAll('.bd-actions button')].find(button => button.textContent.startsWith('Download')).disabled;
@@ -235,7 +235,7 @@ test('shows the online and offline parts and follows the connection', { timeout:
   await choose(tab, 'Inter', 'inter');
   assert.match((await tab.waitFor(specimen)).family, /Brightdesk inter/);
 
-  await choose(tab, 'Pacifico', 'ofl-pacifico');
+  await choose(tab, 'Abel', 'ofl-abel');
   await connect(false);
   await tab.waitFor(status, 'Online.');
   assert.equal(await tab.evaluate(downloadDisabled), false);
@@ -258,16 +258,24 @@ test('the font picker filters, downloads on choice and reports the family', { ti
   assert.ok(await tab.evaluate(() => { const list = document.querySelector('.bd-picker-popup .bd-list'); list.scrollTop = 20_000; return list.scrollTop === 20_000; }), 'the whole font list can be scrolled');
   await tab.evaluate(click, '.bd-picker-arrow');
   await tab.waitFor(() => document.querySelector('.bd-picker-popup:popover-open') === null);
-  await tab.evaluate(type, '[role=combobox]', 'Lora');
-  await tab.waitFor(() => document.querySelector('.bd-picker-popup .bd-list-row') !== null);
+  const marks = () => [...document.querySelectorAll('.bd-picker-popup .bd-list-row')].map(row => [row.getAttribute('aria-label'), row.querySelector('.bd-cloud') !== null]);
+  await tab.evaluate(type, '[role=combobox]', 'Lobster');
+  await tab.waitFor(() => document.querySelectorAll('.bd-picker-popup .bd-list-row').length === 2);
+  assert.deepEqual(await tab.evaluate(marks), [['Lobster, Ready', false], ['Lobster Two, Download', true]], 'only the online font has the cloud');
+  await tab.screenshot('7-cloud');
+  await tab.evaluate(type, '[role=combobox]', 'Lobster Two');
+  await tab.waitFor(() => document.querySelectorAll('.bd-picker-popup .bd-list-row').length === 1);
   await tab.screenshot('7-picker');
   await tab.press('ArrowDown');
   await tab.press('Enter');
-  await tab.waitFor(() => window.chosen[0] === 'Lora');
-  assert.equal(await tab.evaluate(() => `${window.picker.value} ${document.querySelector('[role=combobox]').value}`), 'Lora Lora');
+  await tab.waitFor(() => window.chosen[0] === 'Lobster Two');
+  assert.equal(await tab.evaluate(() => `${window.picker.value} ${document.querySelector('[role=combobox]').value}`), 'Lobster Two Lobster Two');
   await tab.evaluate(type, '[role=combobox]', 'zzzz');
   await tab.press('Escape');
-  assert.equal(await tab.evaluate(() => document.querySelector('[role=combobox]').value), 'Lora');
+  assert.equal(await tab.evaluate(() => document.querySelector('[role=combobox]').value), 'Lobster Two');
+  await tab.evaluate(type, '[role=combobox]', 'Lobster Two');
+  await tab.waitFor(() => document.querySelector('.bd-picker-popup:popover-open .bd-list-row') !== null);
+  assert.deepEqual(await tab.evaluate(marks), [['Lobster Two, Ready', false]], 'the cloud goes once the font is downloaded');
   assert.deepEqual(tab.errors, []);
 });
 
