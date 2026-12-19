@@ -6,11 +6,12 @@ The font browser, font picker and typography preview shared by Brightdesk Pages,
 
 ## What it does
 
-- Browse and search more than 2,000 font families, with filters for fonts that are ready, on this computer or available to download.
+- Browse and search more than 2,000 font families, with filters for fonts that work offline, are on this computer or are available to download.
 - Preview a font with your own text, size, weight, style and variable-font settings.
 - See every style, a document-style page, or up to four fonts side by side.
 - Download a font to preview it inside Brightdesk before installing it on the computer.
-- Choose fonts from a compact picker for application toolbars.
+- Choose fonts and sizes from scrolling lists in application toolbars. A cloud with a down arrow marks a font that is not downloaded.
+- Use an online font straight away while connected, or choose its cloud to download it.
 - Work offline with every bundled, downloaded and installed font.
 - See which fonts are online and which work offline, with the list following your connection. See [online and offline](docs/integration.md#online-and-offline).
 
@@ -33,7 +34,8 @@ See [Using the font preview in a Brightdesk application](docs/integration.md).
 | Part | Purpose |
 | --- | --- |
 | `ui/font-preview.mjs` | Full font browser |
-| `ui/font-picker.mjs` | Toolbar font picker |
+| `ui/font-picker.mjs` | Toolbar font and size lists |
+| `electron/` | Ready-made connection used by all ten applications |
 | `src/library.mjs` | Reads the Brightdesk-Fonts library, searches it and resolves previews |
 | `src/host.mjs` | Connects Brightdesk-Fonts and installed fonts to an application window |
 | `src/preview-model.mjs` | Exact font-face and variable-axis resolution |
@@ -55,9 +57,13 @@ npm run native:test:windows
 
 GitHub runs all of these on Windows, macOS and Linux. The [Actions page](https://github.com/conz20/Brightdesk-Type-Preview/actions) shows the result for each commit.
 
-## Not done here
+## In the applications
 
-- The ten applications still need to add the browser or picker, and package the installed-font collector with their installers.
+All ten applications use these lists on `main`. They read installed fonts through Electron's local-font support, so the collectors in `native/` do not have to be packaged with them. See the [integration status](https://github.com/conz20/Brightdesk-Fonts/blob/main/docs/shared-font-integration-status.md).
+
+## Not yet verified
+
+- Installed copies of the applications on Windows and macOS.
 - Assistive technology has been checked automatically for names, roles and keyboard use, but not yet by a person using a screen reader.
 
 ## Boundaries
