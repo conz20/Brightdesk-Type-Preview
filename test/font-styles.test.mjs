@@ -20,6 +20,19 @@ test('makes rules for installed and online fonts, by their real name', () => {
   assert.ok(!css.includes('Owned'));
 });
 
+test('a missing font that documents often name is drawn with its built-in match', () => {
+  const carlito = { id: 'carlito', family: 'Carlito', status: 'ready', files: [file('carlito-regular'), file('carlito-bold-italic', { weight: 700, style: 'italic' })] };
+  const missing = { id: 'calibri', family: 'Calibri', status: 'get-from-publisher', alternative: 'Carlito', files: [] };
+  const css = createFontStyles({ families: [carlito, missing] }, 'brightdesk-font');
+  assert.match(css, /font-family:"Calibri";font-style:normal;font-weight:400;font-display:swap;src:local\("Calibri"\),url\("brightdesk-font:\/\/files\/carlito\/carlito-regular"\)/);
+  assert.match(css, /font-family:"Calibri";font-style:italic;font-weight:700;.*local\("Calibri Bold Italic"\),url\(".*carlito-bold-italic"\)/);
+  assert.match(css, /font-family:"Calibri Light";.*carlito-regular/);
+  assert.ok(!css.includes('"Cambria"') && !css.includes('"Aptos"'), 'only when the match is built in');
+
+  const installed = createFontStyles({ families: [carlito, { ...missing, status: 'ready' }, { id: 'l', family: 'Calibri Light', status: 'ready', files: [] }] }, 'brightdesk-font');
+  assert.ok(!installed.includes('"Calibri'), 'an installed font is left alone');
+});
+
 test('a font name cannot break out of its rule', () => {
   const css = createFontStyles({ families: [{ id: 'odd', family: 'A"; } body { color: red', status: 'ready', files: [file('odd')] }] }, 'brightdesk-font');
   assert.ok(css.startsWith('@font-face{font-family:"A\\"; } body { color: red";'));

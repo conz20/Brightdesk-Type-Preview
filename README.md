@@ -71,4 +71,4 @@ All ten applications use these lists on `main`. They read installed fonts throug
 - No accounts, subscriptions, telemetry, hosted preview or local server.
 - Sample text and documents never leave the window.
 - This repository contains no font files. Brightdesk-Fonts owns the catalogue, downloads and licences.
-- Aptos and other proprietary Microsoft fonts are shown only when installed on the computer.
+- Aptos and other proprietary Microsoft fonts are shown only when installed on the computer. When a document asks for Calibri, Cambria, Arial, Times New Roman, Courier New, Georgia or Aptos and the computer does not have it, a built-in free font is drawn instead and the document keeps the name. Aptos has no free font of the same width, so its lines may break in other places.
