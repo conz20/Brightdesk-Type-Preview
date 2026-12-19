@@ -3,24 +3,33 @@ import { createFontList, createFontLoader, el, friendlyError } from './shared.mj
 import { applyStyles } from './styles.mjs';
 
 let nextPickerId = 0;
+const GAP = 4;
 
 /**
  * The compact font box for application toolbars. Choosing a font that is not
  * on this computer downloads it first; `onChange` only fires for usable fonts.
+ *
+ * `onMore` adds a button for the full font browser. `defaultFont` is
+ * { label, choose } and adds a button that goes back to the document's font.
  */
-export async function mountFontPicker(root, { bridge, value = '', label = 'Font', onChange = () => {} }) {
+export async function mountFontPicker(root, { bridge, value = '', label = 'Font', onChange = () => {}, onMore, defaultFont }) {
   applyStyles();
   let library = readFontLibrary(await bridge.getLibrary());
   const loader = createFontLoader(bridge, { maxFaces: 40 });
   const id = `bd-picker-${nextPickerId += 1}`;
-  let selected = library.families.find(family => family.family === value) ?? null;
+  let shown = value;
+  const current = () => library.families.find(family => family.family === shown);
 
   const list = createFontList({ label: `${label} list`, loader, rowHeight: 36, onActivate: choose, onSelect: syncActive });
   list.root.tabIndex = -1;
   const message = el('p', { class: 'bd-picker-message', role: 'status' });
-  const popup = el('div', { class: 'bd-picker-popup', hidden: true }, list.root, message);
+  const footer = (defaultFont || onMore) && el('div', { class: 'bd-picker-footer' },
+    defaultFont && el('button', { class: 'bd-button bd-quiet', type: 'button', text: defaultFont.label, onclick: () => { shown = defaultFont.label; close(); defaultFont.choose(); } }),
+    onMore && el('button', { class: 'bd-button bd-quiet', type: 'button', text: 'More fonts…', onclick: () => { close(); onMore(); } }));
+  // A popover is drawn above everything, so a toolbar that clips its contents cannot cut the list off.
+  const popup = el('div', { class: 'bd-picker-popup', popover: 'manual' }, list.root, message, footer);
   const input = el('input', {
-    class: 'bd-input', id, type: 'text', role: 'combobox', autocomplete: 'off', spellcheck: 'false', value: selected?.family ?? value,
+    class: 'bd-input', id, type: 'text', role: 'combobox', autocomplete: 'off', spellcheck: 'false', value: shown, title: shown,
     'aria-expanded': 'false', 'aria-controls': list.listId, 'aria-autocomplete': 'list',
     onfocus: () => input.select(),
     onclick: () => open(''),
@@ -28,37 +37,61 @@ export async function mountFontPicker(root, { bridge, value = '', label = 'Font'
     onkeydown
   });
   const wrapper = el('div', { class: 'bd-type bd-picker' }, el('label', { class: 'bd-visually-hidden', for: id, text: label }), input, popup);
+  const isOpen = () => popup.matches(':popover-open');
 
   function syncActive() {
     const active = list.root.getAttribute('aria-activedescendant');
     if (active) input.setAttribute('aria-activedescendant', active);
   }
 
+  function place() {
+    const box = input.getBoundingClientRect();
+    const { offsetWidth: width, offsetHeight: height } = popup;
+    const below = box.bottom + GAP;
+    popup.style.top = `${Math.max(GAP, below + height > innerHeight && box.top - GAP - height > 0 ? box.top - GAP - height : below)}px`;
+    popup.style.left = `${Math.max(GAP, Math.min(box.left, innerWidth - width - GAP))}px`;
+  }
+
+  const outside = event => { if (!wrapper.contains(event.target)) close(); };
+  const moved = event => { if (!popup.contains(event.target)) close(); };
+  function listen(method) {
+    document[method]('pointerdown', outside, true);
+    document[method]('scroll', moved, true);
+    window[method]('resize', close);
+  }
+
   function open(query) {
     const matches = searchFamilies(library.families, { query, languages: library.languages });
-    popup.hidden = false;
+    if (!isOpen()) {
+      popup.showPopover();
+      listen('addEventListener');
+    }
     input.setAttribute('aria-expanded', 'true');
-    list.setItems(matches, selected?.id);
-    message.textContent = matches.length ? '' : 'No fonts match that name.';
+    list.setItems(matches, current()?.id);
+    message.textContent = matches.length ? '' : 'No fonts or languages match that name.';
+    place();
     syncActive();
   }
 
   function close() {
-    popup.hidden = true;
-    input.value = selected?.family ?? value;
+    listen('removeEventListener');
+    if (popup.isConnected && isOpen()) popup.hidePopover();
+    input.value = shown;
+    input.title = shown;
     input.setAttribute('aria-expanded', 'false');
     input.removeAttribute('aria-activedescendant');
   }
 
   function onkeydown(event) {
     if (event.key === 'Escape') {
-      if (!popup.hidden) event.preventDefault();
+      if (isOpen()) { event.preventDefault(); event.stopPropagation(); }
       close();
     } else if (event.key === 'Tab') {
-      close();
+      // Let Tab reach the buttons under the list, and close when it leaves.
+      if (!isOpen() || event.shiftKey || !footer) close();
     } else if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Enter'].includes(event.key)) {
       event.preventDefault();
-      if (popup.hidden) open('');
+      if (!isOpen()) open('');
       else if (list.handleKey(event.key)) syncActive();
     }
   }
@@ -78,19 +111,35 @@ export async function mountFontPicker(root, { bridge, value = '', label = 'Font'
         return;
       }
     }
-    selected = library.families.find(item => item.id === family.id);
+    const chosen = library.families.find(item => item.id === family.id);
+    shown = chosen.family;
     message.textContent = '';
     close();
-    onChange(selected);
+    onChange(chosen);
   }
 
-  const outside = event => { if (!popup.hidden && !wrapper.contains(event.target)) close(); };
-  document.addEventListener('pointerdown', outside);
+  popup.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+    input.focus();
+  });
+  wrapper.addEventListener('focusout', event => {
+    if (event.relatedTarget && isOpen() && !wrapper.contains(event.relatedTarget)) close();
+  });
   root.replaceChildren(wrapper);
   return {
-    get value() { return selected?.family ?? value; },
+    get value() { return shown; },
+    /** Show a font chosen elsewhere, for example as the cursor moves. */
+    setValue(name) {
+      if (name === shown) return;
+      shown = name;
+      if (!isOpen()) close();
+    },
+    setDisabled(disabled) { input.disabled = disabled; },
     destroy() {
-      document.removeEventListener('pointerdown', outside);
+      close();
       wrapper.remove();
     }
   };

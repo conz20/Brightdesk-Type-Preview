@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createFontStyles, systemFontCollection } from '../electron/font-styles.mjs';
+
+const axis = (tag, min, max) => ({ tag, min, default: min, max });
+const file = (id, overrides = {}) => ({ format: 'ttf', face: { id, style: 'normal', weight: 400, italic: false, oblique: false, axes: [], ...overrides } });
+
+test('makes rules for ready fonts only, by their real name', () => {
+  const css = createFontStyles({ families: [
+    { id: 'lato', family: 'Lato', status: 'ready', files: [file('lato-bold', { weight: 700 })] },
+    { id: 'flex', family: 'Flex', status: 'ready', files: [file('flex-var', { style: 'italic', axes: [axis('wght', 100, 900), axis('wdth', 75, 125)] })] },
+    { id: 'cloud', family: 'Cloud', status: 'download-required', files: [file('cloud-regular')] }
+  ] }, 'brightdesk-font');
+  assert.match(css, /font-family:"Lato";font-style:normal;font-weight:700;font-display/);
+  assert.match(css, /font-family:"Flex";font-style:italic;font-weight:100 900;font-stretch:75% 125%;/);
+  assert.match(css, /src:url\("brightdesk-font:\/\/files\/lato\/lato-bold"\) format\("truetype"\)/);
+  assert.ok(!css.includes('Cloud'));
+});
+
+test('a font name cannot break out of its rule', () => {
+  const css = createFontStyles({ families: [{ id: 'odd', family: 'A"; } body { color: red', status: 'ready', files: [file('odd')] }] }, 'brightdesk-font');
+  assert.ok(css.startsWith('@font-face{font-family:"A\\"; } body { color: red";'));
+});
+
+test('groups the fonts on a computer and reads their styles', () => {
+  const { source, platform, families } = systemFontCollection([
+    { family: 'Segoe UI', fullName: 'Segoe UI Semibold Italic', style: 'Semibold Italic' },
+    { family: 'Segoe UI', fullName: 'Segoe UI Semilight', style: 'Semilight' },
+    { family: 'Segoe UI', fullName: 'Segoe UI', style: 'Regular' },
+    { family: '.SF NS', fullName: '.SF NS', style: 'Regular' }
+  ], 'win32');
+  assert.deepEqual([source, platform, families.length], ['system', 'windows', 1]);
+  assert.deepEqual(families[0].faces.map(face => [face.weight, face.style]), [[600, 'italic'], [350, 'normal'], [400, 'normal']]);
+});

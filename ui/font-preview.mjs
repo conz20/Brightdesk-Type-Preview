@@ -10,9 +10,10 @@ const megabytes = bytes => bytes < 100_000 ? `${Math.max(1, Math.round(bytes / 1
 
 /**
  * The full font browser. `bridge` needs getLibrary and loadFace. Actions such
- * as download and install appear only when the bridge provides them.
+ * as download and install appear only when the bridge provides them. `onUse`
+ * adds a button that hands the chosen font back to the application.
  */
-export async function mountFontPreview(root, { bridge }) {
+export async function mountFontPreview(root, { bridge, onUse }) {
   applyStyles();
   let library = readFontLibrary(await bridge.getLibrary());
   const loader = createFontLoader(bridge);
@@ -65,7 +66,7 @@ export async function mountFontPreview(root, { bridge }) {
     el('label', { class: 'bd-field bd-wide' }, el('span', { text: 'Sample text' }), text)
   );
 
-  root.replaceChildren(el('div', { class: 'bd-type bd-browser' },
+  root.replaceChildren(el('div', { class: 'bd-type bd-browser', 'data-theme': root.closest('[data-theme]')?.dataset.theme },
     el('section', { class: 'bd-side', 'aria-label': 'Choose a font' },
       el('h1', { class: 'bd-heading', text: 'Fonts' }), search, el('div', { class: 'bd-filters' }, availability, category, language), count, list.root, connection, updates),
     el('main', { class: 'bd-main' }, el('header', { class: 'bd-header' }, el('div', {}, title, summary), actions), notice, tabs, controls, stage, details)));
@@ -150,6 +151,7 @@ export async function mountFontPreview(root, { bridge }) {
     const downloaded = family.distribution === 'official-download' && family.status === 'ready';
     const inCompare = state.compare.includes(family.id);
     actions.replaceChildren(...[
+      onUse && canPreview(family) && button('Use this font', () => onUse(family), 'bd-primary'),
       family.status === 'download-required' && bridge.download && button(`Download (${megabytes(family.downloadBytes)})`, () => act(`Downloading ${family.family}…`, async () => {
         await bridge.download(family.id, ({ receivedBytes, totalBytes }) => {
           notice.textContent = `Downloading ${family.family}… ${Math.min(100, Math.round(receivedBytes / totalBytes * 100))}%`;
