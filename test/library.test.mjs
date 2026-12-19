@@ -25,6 +25,29 @@ test('search ignores capitals, accents and spacing and lists prefix matches firs
   assert.deepEqual(searchFamilies(families, { query: 'CAFE' }).map(item => item.family), ['Café']);
 });
 
+const HINDI = { tag: 'hi', name: 'Hindi', nativeName: 'हिन्दी', writingSystems: ['Devanagari'] };
+const VIETNAMESE = { tag: 'vi', name: 'Vietnamese', nativeName: 'Tiếng Việt', writingSystems: ['Latin', 'Vietnamese'] };
+const ADLAM = { tag: 'ff', name: 'Fulah (Adlam)', nativeName: '𞤆𞤵𞤤𞤢𞤪', writingSystems: ['Adlam'] };
+
+test('finds fonts by language, by either name, with the letters that language needs', () => {
+  const languages = [HINDI, VIETNAMESE, ADLAM];
+  const families = [family('Plain'), family('Mukta', { scripts: ['Devanagari', 'Latin'] }), family('Viet', { scripts: ['Latin', 'Vietnamese'] }), family('Hindi Display')];
+  const names = options => searchFamilies(families, { languages, ...options }).map(item => item.family);
+  assert.deepEqual(names({ language: 'hi' }), ['Mukta']);
+  assert.deepEqual(names({ language: 'vi' }), ['Viet']);
+  assert.deepEqual(names({ query: 'hindi' }), ['Hindi Display', 'Mukta']);
+  assert.deepEqual(names({ query: 'हिन्दी' }), ['Mukta']);
+  assert.deepEqual(names({ query: 'tieng viet' }), ['Viet']);
+});
+
+test('sample text follows the chosen language and covers rarer scripts', () => {
+  const languages = [HINDI, ADLAM];
+  const mukta = family('Mukta', { scripts: ['Devanagari', 'Latin'] });
+  assert.equal(sampleTextFor(mukta, { language: 'hi', languages }), HINDI.nativeName);
+  assert.match(sampleTextFor(family('Plain'), { language: 'hi', languages }), /quick brown/);
+  assert.equal(sampleTextFor(family('Adlam', { scripts: ['Adlam'] }), { languages }), ADLAM.nativeName);
+});
+
 test('filters separate ready, installed and downloadable fonts', () => {
   const families = [family('Ready'), family('Cloud', { status: 'download-required' }), family('Local', { files: [], installedOnSystem: true, systemFaces: [systemFace('Local')] })];
   const names = availability => searchFamilies(families, { availability }).map(item => item.family);

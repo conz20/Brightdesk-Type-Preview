@@ -17,7 +17,7 @@ export async function mountFontPreview(root, { bridge }) {
   let library = readFontLibrary(await bridge.getLibrary());
   const loader = createFontLoader(bridge);
   const state = {
-    query: '', availability: 'all', category: 'all', view: 'sample', sizePx: 40, text: '', axes: {}, style: null, busy: false,
+    query: '', availability: 'all', category: 'all', language: 'all', view: 'sample', sizePx: 40, text: '', axes: {}, style: null, busy: false,
     family: library.families.find(canPreview) ?? library.families[0], compare: []
   };
   let drawing = 0;
@@ -27,7 +27,7 @@ export async function mountFontPreview(root, { bridge }) {
   const connection = el('p', { class: 'bd-connection', role: 'status' });
   const list = createFontList({ label: 'Fonts', loader, onSelect: selectFamily });
   const option = ([value, text]) => el('option', { value, text });
-  const search = el('input', { class: 'bd-input', type: 'search', placeholder: 'Search fonts', 'aria-label': 'Search fonts', oninput: () => { state.query = search.value; refreshList(); } });
+  const search = el('input', { class: 'bd-input', type: 'search', placeholder: 'Search fonts or a language', 'aria-label': 'Search fonts', oninput: () => { state.query = search.value; refreshList(); } });
   search.addEventListener('keydown', event => {
     if (event.key === 'ArrowDown') { event.preventDefault(); list.root.focus(); list.handleKey('ArrowDown'); }
   });
@@ -36,6 +36,7 @@ export async function mountFontPreview(root, { bridge }) {
     el('optgroup', { label: 'Offline' }, [['ready', 'Ready to use'], ['installed', 'On this computer']].map(option)),
     el('optgroup', { label: 'Online' }, option(['download', 'Can be downloaded'])));
   const category = el('select', { class: 'bd-input', 'aria-label': 'Category', onchange: () => { state.category = category.value; refreshList(); } });
+  const language = el('select', { class: 'bd-input bd-wide', 'aria-label': 'Language', onchange: () => { state.language = language.value; refreshList(); renderFamily(); } });
   const updates = bridge.refreshCatalogue && el('button', { class: 'bd-button bd-quiet', type: 'button', text: 'Check for new fonts', onclick: () => act('Checking for new fonts…', async () => {
     const { updated } = await bridge.refreshCatalogue();
     return updated ? 'The font list has been updated.' : 'You already have the latest font list.';
@@ -66,7 +67,7 @@ export async function mountFontPreview(root, { bridge }) {
 
   root.replaceChildren(el('div', { class: 'bd-type bd-browser' },
     el('section', { class: 'bd-side', 'aria-label': 'Choose a font' },
-      el('h1', { class: 'bd-heading', text: 'Fonts' }), search, el('div', { class: 'bd-filters' }, availability, category), count, list.root, connection, updates),
+      el('h1', { class: 'bd-heading', text: 'Fonts' }), search, el('div', { class: 'bd-filters' }, availability, category, language), count, list.root, connection, updates),
     el('main', { class: 'bd-main' }, el('header', { class: 'bd-header' }, el('div', {}, title, summary), actions), notice, tabs, controls, stage, details)));
 
   function currentStyle(family = state.family) {
@@ -93,7 +94,7 @@ export async function mountFontPreview(root, { bridge }) {
 
   function refreshList() {
     renderConnection();
-    const matches = searchFamilies(library.families, state);
+    const matches = searchFamilies(library.families, { ...state, languages: library.languages });
     count.textContent = `${matches.length.toLocaleString('en')} ${matches.length === 1 ? 'font' : 'fonts'}`;
     list.setItems(matches, state.family?.id);
   }
@@ -209,14 +210,15 @@ export async function mountFontPreview(root, { bridge }) {
     summary.textContent = [statusBadge(family), family.category, usable && `${choices.length} ${choices.length === 1 ? 'style' : 'styles'}`].filter(Boolean).join(' · ');
     styles.replaceChildren(...choices.map(item => el('option', { value: item.key, text: item.label })));
     if (usable) styles.value = currentStyle().key;
-    text.placeholder = sampleTextFor(family);
+    text.placeholder = sampleText(family);
     renderActions();
     renderAxes();
     renderDetails();
     draw();
   }
 
-  const sample = family => state.text.trim() ? state.text : sampleTextFor(family);
+  const sampleText = family => sampleTextFor(family, { language: state.language, languages: library.languages });
+  const sample = family => state.text.trim() ? state.text : sampleText(family);
 
   /** Draw text in a style, showing a plain message if the font cannot load. */
   async function specimen(family, style, content, sizePx, axes = {}) {
@@ -242,7 +244,7 @@ export async function mountFontPreview(root, { bridge }) {
     const bold = nearest(700, 'normal');
     const italic = nearest(400, all.some(item => item.style === 'italic') ? 'italic' : 'oblique');
     const custom = state.text.trim();
-    const body = custom || (family.scripts.length && !family.scripts.includes('Latin') ? sampleTextFor(family) :
+    const body = custom || (family.scripts.length && !family.scripts.includes('Latin') ? sampleText(family) :
       'Our spring programme opens in March with new evening classes, a community garden and longer weekend hours. Everyone is welcome, and no booking is needed for the first session.');
     const part = async (className, style, content, px) => {
       const node = await specimen(family, style, content, px);
@@ -269,7 +271,7 @@ export async function mountFontPreview(root, { bridge }) {
       if (!state.compare.length) return [el('p', { class: 'bd-empty', text: 'Choose a font, then select “Add to compare”. You can compare up to four.' })];
       const chosen = state.compare.map(id => library.families.find(item => item.id === id));
       // Everyone sees the same words, so differences come from the fonts.
-      const words = state.text.trim() || sampleTextFor(chosen[0]);
+      const words = state.text.trim() || sampleText(chosen[0]);
       return Promise.all(chosen.map(async item => el('section', { class: 'bd-compare-row' },
         el('h3', { text: item.family }), await specimen(item, currentStyle(item), words, state.sizePx))));
     }
@@ -307,6 +309,8 @@ export async function mountFontPreview(root, { bridge }) {
   }
 
   category.append(option(['all', 'All categories']), ...listCategories(library.families).map(item => option([item, item])));
+  language.append(option(['all', 'Any language']), ...(library.languages ?? []).map(item => option([item.tag, item.name === item.nativeName ? item.name : `${item.name} (${item.nativeName})`])));
+  language.hidden = !library.languages?.length;
   refreshList();
   renderFamily();
   addEventListener('online', connectionChanged);

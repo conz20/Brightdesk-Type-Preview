@@ -29,6 +29,7 @@ export function readFontLibrary(snapshot) {
     fail(`expected ${LIBRARY_CONTRACT} version ${LIBRARY_CONTRACT_VERSION} from Brightdesk-Fonts.`);
   }
   if (!Array.isArray(snapshot.families)) fail('the font library must contain a families array.');
+  if (snapshot.languages !== undefined && !Array.isArray(snapshot.languages)) fail('the language list must be an array.');
   const ids = new Set();
   for (const family of snapshot.families) {
     if (typeof family?.id !== 'string' || !family.id || ids.has(family.id)) fail('every font family needs a unique ID.');
@@ -45,21 +46,39 @@ function searchKey(value) {
   return value.normalize('NFKD').replace(/[\u0300-\u036f\s\-_]/g, '').toLocaleLowerCase('en');
 }
 
+/** True when a font has the letters a language needs. */
+export function suitsLanguage(family, language) {
+  return language.writingSystems.every(system => family.scripts.includes(system));
+}
+
+/** The language a person typed, by its English name or its own name. */
+function languageNamed(wanted, languages) {
+  const named = test => languages.find(item => [item.name, item.nativeName].some(name => test(searchKey(name))));
+  return named(name => name === wanted) ?? (wanted.length > 2 ? named(name => name.startsWith(wanted)) : undefined);
+}
+
 /**
  * Find families. `availability` is all, ready, installed or download. Names
- * that start with the query are listed first.
+ * that start with the query are listed first. Typing the name of a language
+ * also finds the fonts that suit it. `language` is a language tag.
  */
-export function searchFamilies(families, { query = '', availability = 'all', category = 'all' } = {}) {
+export function searchFamilies(families, { query = '', availability = 'all', category = 'all', language = 'all', languages = [] } = {}) {
   const wanted = searchKey(query);
+  const typed = wanted && languageNamed(wanted, languages);
+  const chosen = languages.find(item => item.tag === language);
   const matches = families.filter(family =>
-    (!wanted || searchKey(family.family).includes(wanted)) &&
+    (!wanted || searchKey(family.family).includes(wanted) || (typed && suitsLanguage(family, typed))) &&
+    (!chosen || suitsLanguage(family, chosen)) &&
     (category === 'all' || family.category === category || family.collections.includes(category)) &&
     (availability === 'all' ||
       (availability === 'ready' && canPreview(family)) ||
       (availability === 'installed' && family.installedOnSystem) ||
       (availability === 'download' && family.status === 'download-required')));
   if (!wanted) return matches;
-  const starts = family => Number(!searchKey(family.family).startsWith(wanted));
+  const starts = family => {
+    const name = searchKey(family.family);
+    return name.startsWith(wanted) ? 0 : name.includes(wanted) ? 1 : 2;
+  };
   return matches.sort((a, b) => starts(a) - starts(b));
 }
 
@@ -124,9 +143,15 @@ export function listAxes(family, faceId) {
   return previewFaces(family).faces.find(face => face.id === faceId)?.axes.filter(axis => axis.tag !== 'wght') ?? [];
 }
 
-/** Text that the family can actually draw. */
-export function sampleTextFor(family) {
-  return SAMPLES.find(([script]) => family.scripts.includes(script))?.[1] ?? SAMPLES[0][1];
+/**
+ * Text that the family can actually draw: in the chosen language when there is
+ * one, then in a common script, then the name of a language it supports.
+ */
+export function sampleTextFor(family, { language = 'all', languages = [] } = {}) {
+  const chosen = languages.find(item => item.tag === language);
+  if (chosen && suitsLanguage(family, chosen)) return chosen.nativeName;
+  return SAMPLES.find(([script]) => family.scripts.includes(script))?.[1] ??
+    languages.find(item => suitsLanguage(family, item))?.nativeName ?? SAMPLES[0][1];
 }
 
 /** The private CSS name a Brightdesk font file is loaded under. */

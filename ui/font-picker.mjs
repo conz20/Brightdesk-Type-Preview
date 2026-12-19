@@ -35,7 +35,7 @@ export async function mountFontPicker(root, { bridge, value = '', label = 'Font'
   }
 
   function open(query) {
-    const matches = searchFamilies(library.families, { query });
+    const matches = searchFamilies(library.families, { query, languages: library.languages });
     popup.hidden = false;
     input.setAttribute('aria-expanded', 'true');
     list.setItems(matches, selected?.id);

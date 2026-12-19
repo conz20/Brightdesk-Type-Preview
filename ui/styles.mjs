@@ -24,6 +24,7 @@ const STYLES = `
 .bd-side { display: flex; flex-direction: column; gap: 10px; padding: 16px; min-height: 0; background: var(--bd-panel); border-inline-end: 1px solid var(--bd-line); }
 .bd-heading { margin: 0; font-size: 20px; }
 .bd-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bd-filters .bd-wide { grid-column: 1 / -1; }
 .bd-count { margin: 0; color: var(--bd-muted); }
 .bd-connection { margin: 0; color: var(--bd-muted); }
 .bd-connection::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 8px; border: 2px solid var(--bd-muted); border-radius: 50%; }

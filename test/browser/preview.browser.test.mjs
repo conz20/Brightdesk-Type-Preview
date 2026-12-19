@@ -147,6 +147,19 @@ test('browse, preview, download, compare and work offline in a real browser', { 
     await tab.evaluate(click, '[data-view=sample]');
   });
 
+  await t.test('finds and draws a font for a language', async () => {
+    await tab.evaluate(type, 'input[type=search]', '');
+    await tab.evaluate(type, '[aria-label=Language]', 'km');
+    await tab.waitFor(() => /^\d\d fonts$/.test(document.querySelector('.bd-count').textContent));
+    await choose(tab, 'Khmer Busra', 'sil-library-khmer-busra');
+    assert.ok(await tab.evaluate(clickText, 'Download'));
+    await tab.waitFor(() => document.querySelector('.bd-notice').textContent.includes('is ready to use'));
+    assert.match((await tab.waitFor(specimen)).family, /Brightdesk khmer-busra/);
+    assert.equal(await tab.evaluate(() => document.querySelector('.bd-stage .bd-specimen').textContent), 'ខ្មែរ');
+    await tab.screenshot('7-language');
+    await tab.evaluate(type, '[aria-label=Language]', 'all');
+  });
+
   await t.test('previews a font installed on this computer', async () => {
     await tab.evaluate(type, 'input[type=search]', '');
     await tab.evaluate(type, '[aria-label=Availability]', 'installed');

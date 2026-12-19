@@ -60,3 +60,7 @@ The browser shows which part is in use and follows the connection while it is op
 ## Contract
 
 This repository accepts `brightdesk-font-library` version 1, documented in [Brightdesk-Fonts](https://github.com/conz20/Brightdesk-Fonts/blob/main/docs/font-library-interface.md). The browser tests run both repositories together, so an incompatible change fails before release.
+
+## Languages
+
+The browser has a language menu, and every search box also accepts the name of a language, in English or as its speakers write it. Both use the `languages` list that Brightdesk-Fonts puts in its snapshot. With an older snapshot that has no list, the menu stays hidden and search works by font name only.
