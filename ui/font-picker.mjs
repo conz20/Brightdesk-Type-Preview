@@ -36,7 +36,13 @@ export async function mountFontPicker(root, { bridge, value = '', label = 'Font'
     oninput: () => open(input.value),
     onkeydown
   });
-  const wrapper = el('div', { class: 'bd-type bd-picker' }, el('label', { class: 'bd-visually-hidden', for: id, text: label }), input, popup);
+  // The arrow is for the mouse. From the keyboard, the box itself opens the list with the down arrow.
+  const arrow = el('button', {
+    class: 'bd-picker-arrow', type: 'button', tabindex: -1, 'aria-label': `Show the ${label} list`,
+    onmousedown: event => event.preventDefault(),
+    onclick: () => { if (isOpen()) close(); else { input.focus(); open(''); } }
+  });
+  const wrapper = el('div', { class: 'bd-type bd-picker' }, el('label', { class: 'bd-visually-hidden', for: id, text: label }), input, arrow, popup);
   const isOpen = () => popup.matches(':popover-open');
 
   function syncActive() {
@@ -137,7 +143,7 @@ export async function mountFontPicker(root, { bridge, value = '', label = 'Font'
       shown = name;
       if (!isOpen()) close();
     },
-    setDisabled(disabled) { input.disabled = disabled; },
+    setDisabled(disabled) { input.disabled = disabled; arrow.disabled = disabled; },
     destroy() {
       close();
       wrapper.remove();

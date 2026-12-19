@@ -253,6 +253,11 @@ test('the font picker filters, downloads on choice and reports the family', { ti
     window.picker = await mountFontPicker(document.getElementById('picker'), { bridge: window.brightdeskFonts, value: 'Inter', onChange: family => window.chosen.push(family.family) });
     document.querySelector('[role=combobox]').focus();
   });
+  await tab.evaluate(click, '.bd-picker-arrow');
+  await tab.waitFor(() => document.querySelector('.bd-picker-popup:popover-open .bd-list-row') !== null);
+  assert.ok(await tab.evaluate(() => { const list = document.querySelector('.bd-picker-popup .bd-list'); list.scrollTop = 20_000; return list.scrollTop === 20_000; }), 'the whole font list can be scrolled');
+  await tab.evaluate(click, '.bd-picker-arrow');
+  await tab.waitFor(() => document.querySelector('.bd-picker-popup:popover-open') === null);
   await tab.evaluate(type, '[role=combobox]', 'Lora');
   await tab.waitFor(() => document.querySelector('.bd-picker-popup .bd-list-row') !== null);
   await tab.screenshot('7-picker');

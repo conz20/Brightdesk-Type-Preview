@@ -98,6 +98,11 @@ const STYLES = `
   .bd-picker-popup:popover-open { display: flex; flex-direction: column; }
   .bd-picker-popup .bd-list { flex: none; height: 324px; border: 0; }
   .bd-picker-footer { display: flex; justify-content: space-between; gap: 8px; padding: 6px; border-top: 1px solid var(--bd-line); }
+  .bd-picker-arrow { position: absolute; inset-block: 1px; inset-inline-end: 1px; width: 24px; min-height: 0; padding: 0; background: transparent; border: 0; border-radius: 3px; cursor: pointer; }
+  .bd-picker-arrow::before { content: ""; display: block; width: 7px; height: 7px; margin: -3px auto 0; border: solid var(--bd-text); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .bd-picker-arrow:hover:not(:disabled) { background: var(--bd-panel); }
+  .bd-picker-arrow:disabled { opacity: .45; cursor: default; }
+  &.bd-picker .bd-input { padding-inline-end: 28px; text-overflow: ellipsis; }
   .bd-picker-message { margin: 0; padding: 8px 10px; }
   .bd-picker-message:empty { display: none; }
   .bd-dialog-bar { display: flex; justify-content: flex-end; margin: 0 !important; padding: 8px !important; border-bottom: 1px solid var(--bd-line); }
