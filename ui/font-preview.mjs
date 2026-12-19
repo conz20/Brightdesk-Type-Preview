@@ -168,7 +168,7 @@ export async function mountFontPreview(root, { bridge, onUse }) {
       }),
       family.status === 'ready' && family.files.length > 0 && !family.installedOnSystem && bridge.install && button('Install on this computer', () => act(`Installing ${family.family}…`, async () => {
         await bridge.install(family.id);
-        return `${family.family} is installed. Other apps may need to be reopened to see it.`;
+        return `${family.family} is installed. Other programs may need to be reopened to see it.`;
       })),
       downloaded && bridge.remove && button('Remove download', () => act(`Removing ${family.family}…`, async () => {
         loader.forget(family);
