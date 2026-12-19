@@ -2,6 +2,31 @@
 
 Brightdesk-Fonts manages fonts. This repository shows them. An application connects the two once, in its main process, and gets the full font browser and the toolbar font picker.
 
+## Brightdesk desktop products
+
+The ten Brightdesk products share one ready-made connection, in `electron/` and `ui/`. Copy it into a product with:
+
+```
+node scripts/sync-to-product.mjs <product folder> --fonts <Brightdesk-Fonts folder>
+```
+
+This copies the committed files of both repositories into `src/vendor`, and records the exact commits and a SHA-256 for every file in `src/vendor/fonts-vendored.json`. Add `--check` to confirm that nothing in a product has changed. Never edit the copies: change them here or in Brightdesk-Fonts, commit, and copy again.
+
+A product then needs three things.
+
+1. In the main process, before the app is ready: `require('./vendor/brightdesk-type-preview/electron/fonts.cjs').installFonts(require('electron'))`. This adds the private `brightdesk-font:` address, the preload script and the font styles for every window.
+2. In each page's security policy: `font-src 'self' brightdesk-font:`.
+3. In the main page, the script that turns the product's own menus into drop-downs:
+
+```html
+<script type="module" src="vendor/brightdesk-type-preview/ui/font-menu.mjs"
+  data-font-menus="#font-family" data-size-menus="#font-size"></script>
+```
+
+Each menu stays an ordinary `<select>`. The script shows a box with a scrolling list in its place, keeps the two in step, and sends the usual `change` event, so the product's own code does not need to know about the list. The font list downloads a font before it reports the choice. Typing in the size box jumps to a size in the list.
+
+The other steps on this page are for an application that connects the parts itself.
+
 ## 1. Main process
 
 ```js
