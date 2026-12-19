@@ -30,6 +30,13 @@
   const normalizeSize = (value) =>
     SIZES.includes(Number(value)) ? Number(value) : null;
 
+  function makeOption(value, text) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = text;
+    return option;
+  }
+
   /** Set a menu to a value, adding it when the menu does not list it yet. */
   function showChoice(select, value) {
     if (!select) return;
@@ -38,7 +45,7 @@
       wanted &&
       ![...select.options].some((option) => option.value === wanted)
     )
-      select.add(new Option(wanted, wanted));
+      select.append(makeOption(wanted, wanted));
     if (select.value !== wanted) select.value = wanted;
   }
 
@@ -58,7 +65,7 @@
   function setupSizeMenu(select, normal, choose) {
     if (!select) return;
     select.replaceChildren(
-      ...sizeChoices(normal).map(([value, text]) => new Option(text, value)),
+      ...sizeChoices(normal).map(([value, text]) => makeOption(value, text)),
     );
     select.addEventListener("change", () =>
       choose(normalizeSize(select.value)),
