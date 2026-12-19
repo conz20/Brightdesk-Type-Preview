@@ -1,9 +1,10 @@
 /**
- * Upgrades a product's existing Font menus to the searchable font picker. Add
- * it to a page with the menus it should look after:
+ * Upgrades a product's existing Font and size menus to the shared drop-downs.
+ * Add it to a page with the menus it should look after:
  *
  *   <script type="module" src="vendor/brightdesk-type-preview/ui/font-menu.mjs"
- *           data-font-menus="select[aria-label='Font']"></script>
+ *           data-font-menus="select[aria-label='Font']"
+ *           data-size-menus="select[aria-label='Font size']"></script>
  *
  * The menu itself stays in the page as the source of truth. Choosing a font
  * sets its value and sends the same change event as before, so the product's
@@ -12,8 +13,9 @@
 import { mountFontPicker } from './font-picker.mjs';
 import { mountFontPreview } from './font-preview.mjs';
 import { el } from './shared.mjs';
+import { mountSizePicker } from './size-picker.mjs';
 
-const SELECTOR = document.querySelector('script[data-font-menus]')?.dataset.fontMenus;
+const { fontMenus: FONT_MENUS, sizeMenus: SIZE_MENUS } = document.querySelector('script[data-font-menus]')?.dataset ?? {};
 const NATIVE_VALUE = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
 
 function createBridge({ call, onProgress }) {
@@ -70,64 +72,82 @@ function openBrowser(bridge, near, value, use) {
 
 const isDefault = option => option.value === '' || option.dataset.defaultFont !== undefined;
 
-async function upgrade(select, bridge) {
-  select.dataset.brightdeskFonts = 'on';
-  const host = el('span', { class: 'bd-font-menu' });
-  const options = () => [...select.options];
-  const optionFor = name => options().find(option => option.value === name) ?? options().find(option => !isDefault(option) && option.text === name);
-  const shown = () => {
-    const option = select.selectedOptions[0];
-    return option ? (isDefault(option) ? option.text : option.value) : '';
-  };
+const labelOf = (select, fallback) => select.getAttribute('aria-label') || select.labels?.[0]?.textContent.trim() || fallback;
 
-  function use(name) {
-    if (!optionFor(name)) select.add(new Option(name, name));
-    NATIVE_VALUE.set.call(select, optionFor(name).value);
-    select.dispatchEvent(new Event('input', { bubbles: true }));
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  }
-
-  const normal = options().find(isDefault);
-  const picker = await mountFontPicker(host, {
-    bridge, value: shown(), label: select.getAttribute('aria-label') || select.labels?.[0]?.textContent.trim() || 'Font',
-    onChange: family => use(family.family),
-    onMore: () => openBrowser(bridge, host, shown(), family => use(family.family)),
-    defaultFont: normal && { label: normal.text, choose: () => { NATIVE_VALUE.set.call(select, normal.value); select.dispatchEvent(new Event('change', { bubbles: true })); } }
-  });
-  if (!select.isConnected) { picker.destroy(); return; }
-
+/** Put a drop-down where the menu was, and keep the two in step. */
+function connect(select, host, picker, show, minimumWidth) {
   const sync = () => {
-    picker.setValue(shown());
+    show();
     picker.setDisabled(select.disabled);
     host.firstElementChild.dataset.theme = themeBehind(host);
   };
-  // Products set the menu as the cursor moves. Follow it, including fonts that were never in the short list.
+  // Products set the menu as the cursor moves. Follow it, including choices that were never in the short list.
   Object.defineProperty(select, 'value', {
     configurable: true,
     get: () => NATIVE_VALUE.get.call(select),
     set(value) {
       const name = String(value ?? '');
-      if (name && !options().some(option => option.value === name)) select.add(new Option(name, name));
+      if (name && ![...select.options].some(option => option.value === name)) select.add(new Option(name, name));
       NATIVE_VALUE.set.call(select, name);
       sync();
     }
   });
   select.addEventListener('change', sync);
   new MutationObserver(sync).observe(select, { attributes: true, attributeFilter: ['disabled'], childList: true, subtree: true });
-  host.style.width = `${Math.max(select.offsetWidth, 150)}px`;
+  host.style.width = `${Math.max(select.offsetWidth, minimumWidth)}px`;
   select.after(host);
   select.style.setProperty('display', 'none', 'important');
   sync();
 }
 
-if (SELECTOR && window.brightdeskFonts) {
+function pick(select, value) {
+  NATIVE_VALUE.set.call(select, value);
+  select.dispatchEvent(new Event('input', { bubbles: true }));
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+async function upgradeFont(select, bridge) {
+  const host = el('span', { class: 'bd-font-menu', 'data-kind': 'font' });
+  const options = () => [...select.options];
+  const optionFor = name => options().find(option => option.value === name) ?? options().find(option => !isDefault(option) && option.text === name);
+  const shown = () => {
+    const option = select.selectedOptions[0];
+    return option ? (isDefault(option) ? option.text : option.value) : '';
+  };
+  function use(name) {
+    if (!optionFor(name)) select.add(new Option(name, name));
+    pick(select, optionFor(name).value);
+  }
+  const normal = options().find(isDefault);
+  const picker = await mountFontPicker(host, {
+    bridge, value: shown(), label: labelOf(select, 'Font'),
+    onChange: family => use(family.family),
+    onMore: () => openBrowser(bridge, host, shown(), family => use(family.family)),
+    defaultFont: normal && { label: normal.text, choose: () => pick(select, normal.value) }
+  });
+  if (select.isConnected) connect(select, host, picker, () => picker.setValue(shown()), 150);
+  else picker.destroy();
+}
+
+function upgradeSize(select) {
+  const host = el('span', { class: 'bd-font-menu', 'data-kind': 'size' });
+  const choices = () => [...select.options].map(option => ({ value: option.value, text: option.text }))
+    .sort((a, b) => Number.parseFloat(a.text) - Number.parseFloat(b.text) || 0);
+  const picker = mountSizePicker(host, { choices: choices(), value: NATIVE_VALUE.get.call(select), label: labelOf(select, 'Font size'), onChange: value => pick(select, value) });
+  connect(select, host, picker, () => picker.setValue(NATIVE_VALUE.get.call(select), choices()), 62);
+}
+
+if (FONT_MENUS && window.brightdeskFonts) {
   const bridge = createBridge(window.brightdeskFonts);
-  const find = () => {
-    for (const select of document.querySelectorAll(SELECTOR)) {
+  const each = (selector, upgrade) => {
+    for (const select of selector ? document.querySelectorAll(selector) : []) {
+      if (!(select instanceof HTMLSelectElement) || select.dataset.brightdeskFonts) continue;
+      select.dataset.brightdeskFonts = 'on';
       // If the font list cannot be read, the ordinary menu is still there.
-      if (select instanceof HTMLSelectElement && !select.dataset.brightdeskFonts) upgrade(select, bridge).catch(error => console.warn('Brightdesk fonts:', error.message));
+      Promise.resolve().then(() => upgrade(select, bridge)).catch(error => console.warn('Brightdesk fonts:', error.message));
     }
   };
+  const find = () => { each(FONT_MENUS, upgradeFont); each(SIZE_MENUS, upgradeSize); };
   let waiting = false;
   new MutationObserver(() => {
     if (waiting) return;

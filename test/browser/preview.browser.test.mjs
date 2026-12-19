@@ -271,6 +271,29 @@ test('the font picker filters, downloads on choice and reports the family', { ti
   assert.deepEqual(tab.errors, []);
 });
 
+test('the size box drops down, scrolls and can be typed in', { timeout: 120_000 }, async t => {
+  const tab = await openPage({ host: makeHost() });
+  t.after(() => tab.close());
+  await tab.waitFor(ready);
+  await tab.evaluate(async () => {
+    const { mountSizePicker } = await import('/ui/size-picker.mjs');
+    document.body.innerHTML = '<div id="sizes"></div>';
+    window.sizes = [];
+    const choices = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72].map(size => ({ value: `${size}pt`, text: String(size) }));
+    window.picker = mountSizePicker(document.getElementById('sizes'), { choices, value: '11pt', onChange: size => window.sizes.push(size) });
+  });
+  assert.ok(await tab.evaluate(click, '.bd-picker-arrow'));
+  assert.equal(await tab.evaluate(() => document.querySelector('.bd-size-row[aria-selected=true]').textContent), '11');
+  assert.ok(await tab.evaluate(() => { const list = document.querySelector('.bd-size-list'); list.scrollTop = 9999; return list.scrollTop > 0; }), 'the size list scrolls');
+  await tab.evaluate(() => [...document.querySelectorAll('.bd-size-row')].at(-1).click());
+  assert.equal(await tab.evaluate(() => document.querySelector('[role=combobox]').value), '72');
+  await tab.evaluate(() => document.querySelector('[role=combobox]').focus());
+  await tab.evaluate(type, '[role=combobox]', '18');
+  await tab.press('Enter');
+  assert.deepEqual(await tab.evaluate(() => window.sizes), ['72pt', '18pt']);
+  assert.deepEqual(tab.errors, []);
+});
+
 test('the standalone page opens from a file with no server', { timeout: 120_000 }, async t => {
   const output = path.join(storeDir, 'preview.html');
   execFileSync(process.execPath, [
