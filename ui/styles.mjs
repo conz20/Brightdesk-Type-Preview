@@ -100,10 +100,11 @@ const STYLES = `
 .bd-font-menu { display: inline-block; vertical-align: middle; }
 .bd-font-menu .bd-picker { width: 100%; }
 .bd-font-menu .bd-input { min-height: 28px; padding: 3px 8px; }
-.bd-dialog { width: min(1180px, 94vw); height: min(780px, 90vh); max-width: none; max-height: none; padding: 0; border: 1px solid var(--bd-line); border-radius: 6px; overflow: hidden; }
+/* Products style their own dialogs, so the size and spacing here must win. */
+.bd-dialog { width: min(1180px, 94vw) !important; height: min(780px, 90vh) !important; max-width: none !important; max-height: none !important; margin: auto !important; padding: 0 !important; color: var(--bd-text); background: var(--bd-surface); border: 1px solid var(--bd-line); border-radius: 6px; overflow: hidden; }
 .bd-dialog[open] { display: flex; flex-direction: column; }
 .bd-dialog::backdrop { background: rgb(0 0 0 / 45%); }
-.bd-dialog-bar { display: flex; justify-content: flex-end; margin: 0; padding: 8px; border-bottom: 1px solid var(--bd-line); }
+.bd-dialog-bar { display: flex; justify-content: flex-end; margin: 0 !important; padding: 8px !important; border-bottom: 1px solid var(--bd-line); }
 .bd-dialog-body { flex: 1; min-height: 0; }
 .bd-dialog-body .bd-type { color-scheme: inherit; }
 

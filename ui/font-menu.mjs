@@ -55,7 +55,7 @@ function themeBehind(node) {
   return 'light';
 }
 
-function openBrowser(bridge, near, use) {
+function openBrowser(bridge, near, value, use) {
   const body = el('div', { class: 'bd-dialog-body' });
   const dialog = el('dialog', { class: 'bd-type bd-dialog', 'aria-label': 'Fonts', 'data-theme': themeBehind(near) },
     el('form', { class: 'bd-dialog-bar', method: 'dialog' }, el('button', { class: 'bd-button', text: 'Close' })), body);
@@ -63,7 +63,7 @@ function openBrowser(bridge, near, use) {
   dialog.addEventListener('close', () => { browser?.destroy(); dialog.remove(); });
   document.body.append(dialog);
   dialog.showModal();
-  mountFontPreview(body, { bridge, onUse: family => { dialog.close(); use(family); } })
+  mountFontPreview(body, { bridge, value, onUse: family => { dialog.close(); use(family); } })
     .then(mounted => { if (dialog.isConnected) browser = mounted; else mounted.destroy(); })
     .catch(() => { body.textContent = 'The font list could not be opened. Close this window and try again.'; });
 }
@@ -91,7 +91,7 @@ async function upgrade(select, bridge) {
   const picker = await mountFontPicker(host, {
     bridge, value: shown(), label: select.getAttribute('aria-label') || select.labels?.[0]?.textContent.trim() || 'Font',
     onChange: family => use(family.family),
-    onMore: () => openBrowser(bridge, host, family => use(family.family)),
+    onMore: () => openBrowser(bridge, host, shown(), family => use(family.family)),
     defaultFont: normal && { label: normal.text, choose: () => { NATIVE_VALUE.set.call(select, normal.value); select.dispatchEvent(new Event('change', { bubbles: true })); } }
   });
   if (!select.isConnected) { picker.destroy(); return; }

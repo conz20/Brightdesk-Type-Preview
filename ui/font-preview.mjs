@@ -11,15 +11,16 @@ const megabytes = bytes => bytes < 100_000 ? `${Math.max(1, Math.round(bytes / 1
 /**
  * The full font browser. `bridge` needs getLibrary and loadFace. Actions such
  * as download and install appear only when the bridge provides them. `onUse`
- * adds a button that hands the chosen font back to the application.
+ * adds a button that hands the chosen font back to the application, and
+ * `value` is the family to show first.
  */
-export async function mountFontPreview(root, { bridge, onUse }) {
+export async function mountFontPreview(root, { bridge, onUse, value }) {
   applyStyles();
   let library = readFontLibrary(await bridge.getLibrary());
   const loader = createFontLoader(bridge);
   const state = {
     query: '', availability: 'all', category: 'all', language: 'all', view: 'sample', sizePx: 40, text: '', axes: {}, style: null, busy: false,
-    family: library.families.find(canPreview) ?? library.families[0], compare: []
+    family: library.families.find(family => family.family === value) ?? library.families.find(canPreview) ?? library.families[0], compare: []
   };
   let drawing = 0;
 
