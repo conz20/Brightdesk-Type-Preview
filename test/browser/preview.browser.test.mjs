@@ -127,7 +127,7 @@ test('browse, preview, download, compare and work offline in a real browser', { 
     await tab.waitFor(() => document.querySelector('.bd-empty')?.textContent.includes('Download this font'));
     await tab.screenshot('2-download');
     assert.ok(await tab.evaluate(clickText, 'Download'));
-    await tab.waitFor(() => document.querySelector('.bd-notice').textContent.includes('is ready to use'));
+    await tab.waitFor(() => document.querySelector('.bd-notice').textContent.includes('is installed'));
     assert.match((await tab.waitFor(specimen)).family, /Brightdesk ofl-lato/);
   });
 
@@ -153,7 +153,7 @@ test('browse, preview, download, compare and work offline in a real browser', { 
     await tab.waitFor(() => /^\d\d fonts$/.test(document.querySelector('.bd-count').textContent));
     await choose(tab, 'Khmer Busra', 'sil-library-khmer-busra');
     assert.ok(await tab.evaluate(clickText, 'Download'));
-    await tab.waitFor(() => document.querySelector('.bd-notice').textContent.includes('is ready to use'));
+    await tab.waitFor(() => document.querySelector('.bd-notice').textContent.includes('is installed'));
     assert.match((await tab.waitFor(specimen)).family, /Brightdesk khmer-busra/);
     assert.equal(await tab.evaluate(() => document.querySelector('.bd-stage .bd-specimen').textContent), 'ខ្មែរ');
     await tab.screenshot('7-language');
@@ -261,22 +261,45 @@ test('the font picker filters, downloads on choice and reports the family', { ti
   const marks = () => [...document.querySelectorAll('.bd-picker-popup .bd-list-row')].map(row => [row.getAttribute('aria-label'), row.querySelector('.bd-cloud') !== null]);
   await tab.evaluate(type, '[role=combobox]', 'Lobster');
   await tab.waitFor(() => document.querySelectorAll('.bd-picker-popup .bd-list-row').length === 2);
-  assert.deepEqual(await tab.evaluate(marks), [['Lobster', false], ['Lobster Two, Download', true]], 'only the online font has the cloud');
-  assert.equal(await tab.evaluate(() => document.querySelectorAll('.bd-picker-popup .bd-badge').length), 1, 'an installed font shows only its name');
+  assert.deepEqual(await tab.evaluate(marks), [['Lobster', false], ['Lobster Two, Online', true]], 'only the online font has the cloud');
   await tab.screenshot('7-cloud');
-  await tab.evaluate(type, '[role=combobox]', 'Lobster Two');
+
+  // The cloud downloads the font, stays in the list and changes nothing else.
+  await tab.evaluate(click, '.bd-picker-popup .bd-cloud-box');
+  await tab.waitFor(() => document.querySelector('.bd-picker-message').textContent.includes('is installed'));
+  assert.deepEqual(await tab.evaluate(marks), [['Lobster', false], ['Lobster Two', false]], 'the cloud goes once the font is downloaded');
+  assert.deepEqual(await tab.evaluate(() => window.chosen), []);
+  await tab.screenshot('7-installed');
+
+  // Without online use, choosing a name downloads the font first.
+  await tab.evaluate(type, '[role=combobox]', 'Aclonica');
   await tab.waitFor(() => document.querySelectorAll('.bd-picker-popup .bd-list-row').length === 1);
-  await tab.screenshot('7-picker');
   await tab.press('ArrowDown');
   await tab.press('Enter');
-  await tab.waitFor(() => window.chosen[0] === 'Lobster Two');
-  assert.equal(await tab.evaluate(() => `${window.picker.value} ${document.querySelector('[role=combobox]').value}`), 'Lobster Two Lobster Two');
+  await tab.waitFor(() => window.chosen[0] === 'Aclonica');
+  assert.equal(await tab.evaluate(() => `${window.picker.value} ${document.querySelector('[role=combobox]').value}`), 'Aclonica Aclonica');
+
+  // With it, choosing a name uses the font and leaves the cloud.
+  await tab.evaluate(() => { window.used = []; window.brightdeskFonts.useOnline = async family => { window.used.push(family.family); }; });
+  await tab.evaluate(type, '[role=combobox]', 'Acme');
+  await tab.waitFor(() => document.querySelector('.bd-picker-popup .bd-list-row')?.getAttribute('aria-label') === 'Acme, Online');
+  await tab.press('ArrowDown');
+  await tab.press('Enter');
+  await tab.waitFor(() => window.chosen[1] === 'Acme');
+  assert.deepEqual(await tab.evaluate(() => window.used), ['Acme']);
+  await tab.evaluate(type, '[role=combobox]', 'Acme');
+  await tab.waitFor(() => document.querySelector('.bd-picker-popup:popover-open .bd-list-row') !== null);
+  assert.deepEqual(await tab.evaluate(marks), [['Acme, Online', true]], 'a font used online is not installed');
+
+  // Offline, an online font says why it cannot be used and changes nothing.
+  await tab.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  await tab.waitFor(() => !navigator.onLine);
+  await tab.evaluate(click, '.bd-picker-popup .bd-list-row');
+  assert.match(await tab.evaluate(() => document.querySelector('.bd-picker-message').textContent), /You are offline/);
+  assert.equal(await tab.evaluate(() => window.chosen.length), 2);
   await tab.evaluate(type, '[role=combobox]', 'zzzz');
   await tab.press('Escape');
-  assert.equal(await tab.evaluate(() => document.querySelector('[role=combobox]').value), 'Lobster Two');
-  await tab.evaluate(type, '[role=combobox]', 'Lobster Two');
-  await tab.waitFor(() => document.querySelector('.bd-picker-popup:popover-open .bd-list-row') !== null);
-  assert.deepEqual(await tab.evaluate(marks), [['Lobster Two', false]], 'the cloud goes once the font is downloaded');
+  assert.equal(await tab.evaluate(() => document.querySelector('[role=combobox]').value), 'Acme');
   assert.deepEqual(tab.errors, []);
 });
 

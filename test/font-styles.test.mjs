@@ -5,16 +5,19 @@ import { createFontStyles, systemFontCollection } from '../electron/font-styles.
 const axis = (tag, min, max) => ({ tag, min, default: min, max });
 const file = (id, overrides = {}) => ({ format: 'ttf', face: { id, style: 'normal', weight: 400, italic: false, oblique: false, axes: [], ...overrides } });
 
-test('makes rules for ready fonts only, by their real name', () => {
+test('makes rules for installed and online fonts, by their real name', () => {
   const css = createFontStyles({ families: [
     { id: 'lato', family: 'Lato', status: 'ready', files: [file('lato-bold', { weight: 700 })] },
     { id: 'flex', family: 'Flex', status: 'ready', files: [file('flex-var', { style: 'italic', axes: [axis('wght', 100, 900), axis('wdth', 75, 125)] })] },
-    { id: 'cloud', family: 'Cloud', status: 'download-required', files: [file('cloud-regular')] }
+    { id: 'cloud', family: 'Cloud', status: 'download-required', files: [file('cloud-regular')], fullNames: ['Cloud "Regular"'] },
+    { id: 'owned', family: 'Owned', status: 'get-from-publisher', files: [] }
   ] }, 'brightdesk-font');
   assert.match(css, /font-family:"Lato";font-style:normal;font-weight:700;font-display/);
   assert.match(css, /font-family:"Flex";font-style:italic;font-weight:100 900;font-stretch:75% 125%;/);
   assert.match(css, /src:url\("brightdesk-font:\/\/files\/lato\/lato-bold"\) format\("truetype"\)/);
-  assert.ok(!css.includes('Cloud'));
+  assert.match(css, /font-family:"Cloud".*src:local\("Cloud \\"Regular\\""\),url\("brightdesk-font:\/\/files\/cloud\/cloud-regular"\)/);
+  assert.doesNotMatch(css, /"Lato".*local\(/);
+  assert.ok(!css.includes('Owned'));
 });
 
 test('a font name cannot break out of its rule', () => {

@@ -23,7 +23,7 @@ A product then needs three things.
   data-font-menus="#font-family" data-size-menus="#font-size"></script>
 ```
 
-Each menu stays an ordinary `<select>`. The script shows a box with a scrolling list in its place, keeps the two in step, and sends the usual `change` event, so the product's own code does not need to know about the list. The font list downloads a font before it reports the choice. Typing in the size box jumps to a size in the list.
+Each menu stays an ordinary `<select>`. The script shows a box with a scrolling list in its place, keeps the two in step, and sends the usual `change` event, so the product's own code does not need to know about the list. Choosing an online font by name loads it from its official source for now, and the list reports the choice once it can be drawn. Clicking its cloud downloads it, so it also works offline. Typing in the size box jumps to a size in the list.
 
 The other steps on this page are for an application that connects the parts itself.
 
