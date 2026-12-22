@@ -59,8 +59,8 @@ test('the size of the font window is never given to the dialogs of a product', a
 
 test('other missing Windows and Office fonts are drawn with a built-in free font, and only when it is built in', () => {
   const ready = (id, family) => ({ id, family, status: 'ready', files: [file(id + '-regular')] });
-  const css = createFontStyles({ families: [ready('open-sans', 'Open Sans'), ready('cascadia-mono', 'Cascadia Mono'), ready('noto-sans-jp', 'Noto Sans JP'), ready('comic-neue', 'Comic Neue')] }, 'brightdesk-font');
-  for (const [name, id] of [['Verdana', 'open-sans'], ['Segoe UI', 'open-sans'], ['Consolas', 'cascadia-mono'], ['Meiryo', 'noto-sans-jp'], ['MS Gothic', 'noto-sans-jp'], ['Comic Sans MS', 'comic-neue']]) {
+  const css = createFontStyles({ families: [ready('open-sans', 'Open Sans'), ready('selawik', 'Selawik'), ready('cascadia-mono', 'Cascadia Mono'), ready('noto-sans-jp', 'Noto Sans JP'), ready('comic-neue', 'Comic Neue')] }, 'brightdesk-font');
+  for (const [name, id] of [['Verdana', 'open-sans'], ['Segoe UI', 'selawik'], ['Consolas', 'cascadia-mono'], ['Meiryo', 'noto-sans-jp'], ['MS Gothic', 'noto-sans-jp'], ['Comic Sans MS', 'comic-neue']]) {
     assert.match(css, new RegExp('font-family:"' + name + '";[^}]*src:local\\("' + name + '"\\),url\\("brightdesk-font://files/' + id + '/' + id + '-regular"\\)'), name);
   }
   assert.ok(!css.includes('"Tahoma"') && !css.includes('"Impact"'), 'no rule when the stand-in is not built in');
