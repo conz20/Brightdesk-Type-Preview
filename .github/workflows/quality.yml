@@ -11,12 +11,12 @@ permissions:
 
 concurrency:
   group: brightdesk-type-preview-quality-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   quality:
-    name: Node.js and macOS Core Text verification on GitHub-hosted macOS
-    runs-on: macos-latest
+    name: Node.js and font adapter contract verification on Ubuntu
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Check out Brightdesk Type Preview
@@ -24,23 +24,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Node.js 24.22.2
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # immutable setup-node pin
+      - name: Set up Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # actions/setup-node v7.2.0
         with:
-          node-version: "24.22.2"
+          node-version: "26.14.0"
           package-manager-cache: false
 
       - name: Verify exact Node.js version
-        run: test "$(node --version)" = "v24.22.2"
+        run: test "$(node --version)" = "v26.14.0"
 
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
       - name: Run Type Preview contract checks and tests
         run: npm run verify
-
-      - name: Build the native macOS Core Text collector
-        run: npm run native:build:macos
-
-      - name: Run live Core Text collector acceptance tests
-        run: npm run native:test:macos

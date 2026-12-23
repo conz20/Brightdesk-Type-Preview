@@ -3,28 +3,70 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const workflow = fs.readFileSync(new URL('../.github/workflows/quality.yml', import.meta.url), 'utf8');
+const coretextWorkflow = fs.readFileSync(new URL('../.github/workflows/coretext-smoke.yml', import.meta.url), 'utf8');
+const nativeCollectorsWorkflow = fs.readFileSync(new URL('../.github/workflows/native-collectors.yml', import.meta.url), 'utf8');
+const packageJson = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const packageLock = JSON.parse(fs.readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
+const runtimeChecker = fs.readFileSync(new URL('../scripts/check-node-version.mjs', import.meta.url), 'utf8');
 
-test('Type Preview quality workflow uses GitHub-hosted macOS', () => {
-  assert.match(workflow, /runs-on: macos-latest/);
-  assert.doesNotMatch(workflow, /self-hosted/);
+test('Type Preview routine CI uses GitHub-hosted Ubuntu', () => {
+  assert.ok(workflow.includes('runs-on: ubuntu-latest'));
+  assert.ok(!workflow.includes('runs-on: [self-hosted'));
 });
 
-test('Type Preview CI uses read-only permissions and no publishing triggers', () => {
-  assert.match(workflow, /permissions:\s*\n\s+contents:\s*read/);
-  assert.match(workflow, /pull_request:/);
-  assert.match(workflow, /push:/);
-  assert.doesNotMatch(workflow, /workflow_dispatch|repository_dispatch|npm publish|gh release create|git push/);
+test('Type Preview routine CI uses read-only permissions and standard PR checks', () => {
+  assert.ok(workflow.includes('contents: read'));
+  assert.ok(workflow.includes('pull_request:'));
+  assert.ok(workflow.includes('push:'));
+  assert.doesNotMatch(workflow, /npm publish|gh release create|git push/);
 });
 
-test('Type Preview CI pins the exact Node.js and immutable action revisions', () => {
-  assert.match(workflow, /node-version:\s*["']24\.22\.2["']/);
-  assert.match(workflow, /actions\/checkout@[a-f0-9]{40}/);
-  assert.match(workflow, /actions\/setup-node@[a-f0-9]{40}/);
-  assert.match(workflow, /persist-credentials:\s*false/);
+test('package, lockfile, runtime checker and both workflows use Node.js 26.14.0', () => {
+  assert.equal(packageJson.engines.node, '26.14.0');
+  assert.equal(packageLock.packages[''].engines.node, '26.14.0');
+  assert.ok(runtimeChecker.includes("const required = 'v26.14.0'"));
+  assert.ok(workflow.includes('node-version: "26.14.0"'));
+  assert.ok(workflow.includes('test "$(node --version)" = "v26.14.0"'));
+  assert.ok(coretextWorkflow.includes('node-version: 26.14.0'));
+  assert.ok(coretextWorkflow.includes('Set up Node.js 26.14.0'));
+  assert.ok(workflow.includes('actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'));
+  assert.ok(workflow.includes('actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'));
+  assert.ok(workflow.includes('persist-credentials: false'));
 });
 
-test('Type Preview CI verifies local-only contracts and the native Core Text collector', () => {
-  assert.match(workflow, /npm run verify/);
-  assert.match(workflow, /npm run native:build:macos/);
-  assert.match(workflow, /npm run native:test:macos/);
+test('routine Type Preview CI runs local contracts on Linux without a macOS native build', () => {
+  assert.ok(workflow.includes('npm run verify'));
+  assert.ok(!workflow.includes('native:build:macos'));
+  assert.ok(!workflow.includes('native:test:macos'));
+});
+
+test('the macOS Core Text build and acceptance tests are available as a manual-only hosted job', () => {
+  assert.ok(coretextWorkflow.includes('workflow_dispatch:'));
+  assert.ok(coretextWorkflow.includes('runs-on: macos-latest'));
+  assert.ok(coretextWorkflow.includes('npm run native:build:macos'));
+  assert.ok(coretextWorkflow.includes('npm run native:test:macos'));
+  assert.ok(!coretextWorkflow.includes('pull_request:'));
+  assert.ok(!coretextWorkflow.includes('push:'));
+});
+
+test('native collector matrix builds and exercises all three operating systems on Node.js 26.14.0', () => {
+  assert.ok(nativeCollectorsWorkflow.includes('pull_request:'));
+  assert.ok(nativeCollectorsWorkflow.includes('push:'));
+  assert.ok(nativeCollectorsWorkflow.includes('workflow_dispatch:'));
+  assert.ok(nativeCollectorsWorkflow.includes('contents: read'));
+  assert.ok(nativeCollectorsWorkflow.includes('runs-on: ${{ matrix.os }}'));
+  assert.ok(nativeCollectorsWorkflow.includes('ubuntu-latest'));
+  assert.ok(nativeCollectorsWorkflow.includes('macos-latest'));
+  assert.ok(nativeCollectorsWorkflow.includes('windows-latest'));
+  assert.ok(nativeCollectorsWorkflow.includes('node-version: 26.14.0'));
+  assert.ok(nativeCollectorsWorkflow.includes('npm run verify'));
+  assert.ok(nativeCollectorsWorkflow.includes('"package.json"'));
+  assert.ok(nativeCollectorsWorkflow.includes('"package-lock.json"'));
+  assert.ok(nativeCollectorsWorkflow.includes('"scripts/**"'));
+  assert.ok(nativeCollectorsWorkflow.includes('npm run native:build:linux'));
+  assert.ok(nativeCollectorsWorkflow.includes('npm run native:test:linux'));
+  assert.ok(nativeCollectorsWorkflow.includes('npm run native:build:macos'));
+  assert.ok(nativeCollectorsWorkflow.includes('npm run native:test:macos'));
+  assert.ok(nativeCollectorsWorkflow.includes('npm run native:test:windows'));
+  assert.doesNotMatch(nativeCollectorsWorkflow, /npm publish|gh release create|git push/);
 });

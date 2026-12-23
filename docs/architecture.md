@@ -1,5 +1,7 @@
 # Brightdesk Type Preview — Architecture
 
+> **Update, 18 December 2026:** The font browser, picker, application host and Brightdesk-Fonts integration are now implemented; see [integration.md](integration.md). Where this older design record describes them as outstanding, or describes the catalogue hand-off as a draft, the integration guide is current.
+
 **Status:** Implementation foundation present. Updated 13 November 2026. The repository now contains executable font-face resolution and a renderer-neutral preview-model API, system-font metadata normalisation and adapter orchestration, and native collectors for Windows DirectWrite, macOS Core Text and Linux Fontconfig. Product UI integration, packaging and complete cross-platform acceptance remain outstanding.
 
 ## 1. Design goals
@@ -100,10 +102,10 @@ Caching is optional and must not become a correctness dependency.
 ## 8. Rollout and remaining work
 
 1. **Ownership and offline boundaries:** documented in this repository.
-2. **Font metadata hand-off:** the per-file face contract is implemented here and references the upstream Brightdesk-Fonts draft; the cross-repository contract still needs review and merge.
+2. **Font metadata hand-off:** complete. The per-file face contract is implemented here and supplied by Brightdesk-Fonts on `main`.
 3. **Renderer decision:** recorded in ADR 0001; live local text is the first path.
 4. **Preview contract:** implemented in `src/preview-model.mjs` with JavaScript regression tests.
-5. **System-font discovery:** normalisation, trusted helper orchestration and native source are present for all three operating systems. Windows SDK/runtime acceptance is still pending.
-6. **Verification:** the full Linux verification under Node.js 24.22.2 and exact-main CI evidence remain outstanding; see [the validation plan](validation-plan.md).
-7. **Product integration:** package the approved helpers and integrate one product behind a narrow adapter before expanding to the remaining nine.
+5. **System-font discovery:** normalisation, trusted helper orchestration and native source are present for all three operating systems. All three build and pass their live tests on GitHub's Windows, macOS and Linux machines.
+6. **Verification:** contract, real-browser and native collector checks run on every commit to `main`; see [the validation plan](validation-plan.md).
+7. **Product integration:** complete on `main` for all ten products through `electron/` and `ui/`. Installed copies on Windows and macOS are still to be checked.
 8. **Visual and accessibility acceptance:** verify actual rendering, keyboard and screen-reader behaviour, scaling, script coverage and platform parity before claiming product readiness.

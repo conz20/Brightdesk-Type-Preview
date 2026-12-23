@@ -420,7 +420,7 @@ void json_string(std::ostream& output, const std::string& value) {
     output.put('"');
 }
 
-void ensure_json_size(const std::ostringstream& output) {
+void ensure_json_size(std::ostringstream& output) {
     const std::streamoff position = static_cast<std::streamoff>(output.tellp());
     if (position < 0 ||
         static_cast<std::uint64_t>(position) > kMaximumJsonBytes) {

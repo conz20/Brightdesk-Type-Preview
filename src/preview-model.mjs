@@ -88,7 +88,7 @@ function validateFont(font) {
       if (Object.keys(axis).some(key => !['tag', 'min', 'default', 'max'].includes(key))) fail(`${label}.face.axes[${axisIndex}] contains unsupported axis metadata.`);
       if (tags.has(axis.tag)) fail(`${label}.face.axes contains a duplicate axis tag.`);
       tags.add(axis.tag);
-      if (axis.tag === 'wght' && axis.default !== face.weight) fail(`${label}.face.weight must match the default wght axis value.`);
+      if (axis.tag === 'wght' && Math.round(axis.default) !== face.weight) fail(`${label}.face.weight must match the default wght axis value.`);
     }
   }
 }

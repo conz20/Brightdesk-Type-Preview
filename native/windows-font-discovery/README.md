@@ -23,7 +23,7 @@ Requires:
 - Windows 10 desktop or newer for DirectWrite 3 locality information, which is required to include only fully local font files.
 - Windows 10 version 1709 (Build 16299) or newer for DirectWrite 3 variable-axis range/default interfaces. On earlier supported Windows 10 versions, local static face metadata can still be returned, but variable-axis metadata is unavailable.
 - Visual Studio 2022 with the Desktop development with C++ workload, Windows 10/11 SDK and CMake.
-- Node.js 24.22.2 for the repository test suite.
+- Node.js 26.14.0, matching the Type Preview package engine pin and the Brightdesk portfolio toolchain.
 
 From the Brightdesk-Type-Preview repository root, run:
 
