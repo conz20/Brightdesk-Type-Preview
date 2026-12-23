@@ -38,6 +38,7 @@ extern void FcFontSetDestroy(FcFontSet *set);
 extern int FcPatternGetString(const FcPattern *pattern, const char *object, int index, FcChar8 **value);
 extern int FcPatternGetInteger(const FcPattern *pattern, const char *object, int index, int *value);
 extern double FcWeightToOpenTypeDouble(double weight);
+extern FcBool FcPatternGetBool(const FcPattern *pattern, const char *object, int index, FcBool *value);
 
 #define FC_RESULT_MATCH 0
 #define FC_SLANT_ROMAN 0
@@ -45,6 +46,14 @@ extern double FcWeightToOpenTypeDouble(double weight);
 #define FC_SLANT_OBLIQUE 110
 #define MIN_FC_VERSION 21292
 #define MAX_FONTS 100000
+#define MAX_AXES 64
+
+typedef struct {
+    char tag[5];
+    double min;
+    double def;
+    double max;
+} Axis;
 
 typedef struct {
     char *family;
@@ -54,6 +63,8 @@ typedef struct {
     int weight;
     int italic;
     int oblique;
+    Axis *axes;
+    size_t axis_count;
 } FontFace;
 
 static void free_faces(FontFace *faces, size_t count) {
@@ -62,6 +73,7 @@ static void free_faces(FontFace *faces, size_t count) {
         free(faces[i].family);
         free(faces[i].face);
         free(faces[i].postscript);
+        free(faces[i].axes);
     }
     free(faces);
 }
@@ -89,6 +101,81 @@ static int pattern_integer(const FcPattern *pattern, const char *object, int fal
         return fallback;
     }
     return value;
+}
+
+static unsigned long read_u16(const unsigned char *bytes) {
+    return ((unsigned long)bytes[0] << 8) | bytes[1];
+}
+
+static unsigned long read_u32(const unsigned char *bytes) {
+    return (read_u16(bytes) << 16) | read_u16(bytes + 2);
+}
+
+static double read_fixed(const unsigned char *bytes) {
+    double value = (double)read_u32(bytes);
+    return (value >= 2147483648.0 ? value - 4294967296.0 : value) / 65536.0;
+}
+
+static int read_at(FILE *file, unsigned long offset, unsigned char *buffer, size_t length) {
+    return offset <= 0x7fffffffUL && fseek(file, (long)offset, SEEK_SET) == 0 &&
+           fread(buffer, 1, length, file) == length;
+}
+
+/*
+ * Read axis ranges from the OpenType fvar table. Fontconfig reports that a font
+ * is variable but not its axes. Returns the number of axes, or 0 if the table
+ * is missing or malformed, in which case the font is reported as static.
+ */
+static size_t read_axes(const char *path, int face_index, Axis *axes) {
+    unsigned char buffer[20];
+    size_t count = 0;
+    FILE *file = fopen(path, "rb");
+    if (!file) return 0;
+
+    unsigned long font_offset = 0;
+    if (!read_at(file, 0, buffer, 12)) goto done;
+    if (memcmp(buffer, "ttcf", 4) == 0) {
+        if (face_index < 0 || (unsigned long)face_index >= read_u32(buffer + 8)) goto done;
+        if (!read_at(file, 12UL + 4UL * (unsigned long)face_index, buffer, 4)) goto done;
+        font_offset = read_u32(buffer);
+    }
+    if (!read_at(file, font_offset, buffer, 12)) goto done;
+    unsigned long tables = read_u16(buffer + 4);
+    unsigned long fvar = 0;
+    for (unsigned long i = 0; i < tables; ++i) {
+        if (!read_at(file, font_offset + 12UL + 16UL * i, buffer, 16)) goto done;
+        if (memcmp(buffer, "fvar", 4) == 0) {
+            fvar = read_u32(buffer + 8);
+            break;
+        }
+    }
+    if (fvar == 0 || !read_at(file, fvar, buffer, 12)) goto done;
+    unsigned long first = read_u16(buffer + 4);
+    unsigned long total = read_u16(buffer + 8);
+    unsigned long size = read_u16(buffer + 10);
+    if (size < 20 || total == 0 || total > MAX_AXES) goto done;
+    for (unsigned long i = 0; i < total; ++i) {
+        if (!read_at(file, fvar + first + size * i, buffer, 20)) { count = 0; goto done; }
+        Axis axis;
+        memcpy(axis.tag, buffer, 4);
+        axis.tag[4] = '\0';
+        axis.min = read_fixed(buffer + 4);
+        axis.def = read_fixed(buffer + 8);
+        axis.max = read_fixed(buffer + 12);
+        int usable = axis.min <= axis.def && axis.def <= axis.max;
+        for (int c = 0; c < 4; ++c) {
+            char letter = axis.tag[c];
+            if (!((letter >= '0' && letter <= '9') || (letter >= 'A' && letter <= 'Z') ||
+                  (letter >= 'a' && letter <= 'z'))) usable = 0;
+        }
+        for (size_t seen = 0; seen < count; ++seen) {
+            if (strcmp(axes[seen].tag, axis.tag) == 0) usable = 0;
+        }
+        if (usable) axes[count++] = axis;
+    }
+done:
+    fclose(file);
+    return count;
 }
 
 static int compare_faces(const void *left, const void *right) {
@@ -138,10 +225,16 @@ static int json_face(const FontFace *face) {
         fputs(",\"postScriptName\":", stdout);
         json_string(face->postscript);
     }
-    printf(",\"style\":\"%s\",\"weight\":%d,\"italic\":%s,\"oblique\":%s,\"axes\":[]}",
+    printf(",\"style\":\"%s\",\"weight\":%d,\"italic\":%s,\"oblique\":%s,\"axes\":[",
            face->style, face->weight,
            face->italic ? "true" : "false",
            face->oblique ? "true" : "false");
+    for (size_t i = 0; i < face->axis_count; ++i) {
+        const Axis *axis = &face->axes[i];
+        printf("%s{\"tag\":\"%s\",\"min\":%.10g,\"default\":%.10g,\"max\":%.10g}",
+               i ? "," : "", axis->tag, axis->min, axis->def, axis->max);
+    }
+    fputs("]}", stdout);
     return ferror(stdout) ? 0 : 1;
 }
 
@@ -211,7 +304,7 @@ static int collect_faces(FontFace **out_faces, size_t *out_count) {
     }
 
     const char *requested_objects[] = {
-        "family", "style", "fullname", "postscriptname", "weight", "slant"
+        "family", "style", "fullname", "postscriptname", "weight", "slant", "variable", "file", "index"
     };
     for (size_t i = 0; i < sizeof(requested_objects) / sizeof(requested_objects[0]); ++i) {
         if (!FcObjectSetAdd(objects, requested_objects[i])) {
@@ -241,6 +334,21 @@ static int collect_faces(FontFace **out_faces, size_t *out_count) {
         const char *postscript_name = pattern_string(pattern, "postscriptname");
         if (!family || !*family) continue;
 
+        /*
+         * Fontconfig lists a variable font three ways: its default face, an
+         * entry marked variable, and one entry per named instance (the upper
+         * index bits). Keep the default face, which has the proper full name,
+         * and give it the axis ranges that cover all the others.
+         */
+        Axis axes[MAX_AXES];
+        size_t axis_count = 0;
+        int index = pattern_integer(pattern, "index", 0);
+        FcBool variable = 0;
+        const char *file = pattern_string(pattern, "file");
+        if (FcPatternGetBool(pattern, "variable", 0, &variable) != FC_RESULT_MATCH) variable = 0;
+        if (file) axis_count = read_axes(file, index & 0xffff, axes);
+        if (axis_count > 0 && (variable || (index >> 16) != 0)) continue;
+
         int slant = pattern_integer(pattern, "slant", FC_SLANT_ROMAN);
         int fc_weight = pattern_integer(pattern, "weight", 80);
         double open_type_weight = FcWeightToOpenTypeDouble((double)fc_weight);
@@ -264,6 +372,9 @@ static int collect_faces(FontFace **out_faces, size_t *out_count) {
             : NULL;
         candidate.style = italic ? "italic" : (oblique ? "oblique" : "normal");
         candidate.weight = (int)lround(open_type_weight);
+        for (size_t a = 0; a < axis_count; ++a) {
+            if (strcmp(axes[a].tag, "wght") == 0) candidate.weight = (int)lround(axes[a].def);
+        }
         candidate.italic = italic;
         candidate.oblique = oblique;
 
@@ -273,11 +384,24 @@ static int collect_faces(FontFace **out_faces, size_t *out_count) {
             free(candidate.postscript);
             continue;
         }
+        if (axis_count > 0) {
+            candidate.axes = (Axis *)malloc(axis_count * sizeof(Axis));
+            if (!candidate.axes) {
+                free(candidate.family);
+                free(candidate.face);
+                free(candidate.postscript);
+                fputs("Brightdesk Fontconfig: memory allocation failed.\n", stderr);
+                goto cleanup;
+            }
+            memcpy(candidate.axes, axes, axis_count * sizeof(Axis));
+            candidate.axis_count = axis_count;
+        }
         if (!candidate.family || !candidate.face ||
             (postscript_name && *postscript_name && !candidate.postscript)) {
             free(candidate.family);
             free(candidate.face);
             free(candidate.postscript);
+            free(candidate.axes);
             fputs("Brightdesk Fontconfig: memory allocation failed.\n", stderr);
             goto cleanup;
         }
