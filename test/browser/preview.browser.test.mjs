@@ -264,6 +264,14 @@ test('the font picker filters, downloads on choice and reports the family', { ti
   assert.deepEqual(await tab.evaluate(marks), [['Lobster', false], ['Lobster Two, Online', true]], 'only the online font has the cloud');
   await tab.screenshot('7-cloud');
 
+  // A name that matches nothing says so straight under the box, not below an empty list.
+  await tab.evaluate(type, '[role=combobox]', 'Zzqxw');
+  await tab.waitFor(() => document.querySelector('.bd-picker-message').textContent.includes('No fonts'));
+  const gap = await tab.evaluate(() => document.querySelector('.bd-picker-message').getBoundingClientRect().top - document.querySelector('.bd-picker-popup').getBoundingClientRect().top);
+  assert.ok(gap < 40, `the message sits at the top of the list (${gap}px down)`);
+  await tab.evaluate(type, '[role=combobox]', 'Lobster');
+  await tab.waitFor(() => document.querySelectorAll('.bd-picker-popup .bd-list-row').length === 2);
+
   // The cloud downloads the font, stays in the list and changes nothing else.
   await tab.evaluate(click, '.bd-picker-popup .bd-cloud-box');
   await tab.waitFor(() => document.querySelector('.bd-picker-message').textContent.includes('is installed'));
