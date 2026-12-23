@@ -160,6 +160,13 @@ test('browse, preview, download, compare and work offline in a real browser', { 
     await tab.evaluate(type, '[aria-label=Language]', 'all');
   });
 
+  await t.test('says when nothing matches', async () => {
+    await tab.evaluate(type, 'input[type=search]', 'Zzqxw');
+    await tab.waitFor(() => document.querySelector('.bd-count').textContent === 'No fonts or languages match that name.');
+    await tab.evaluate(type, 'input[type=search]', '');
+    await tab.waitFor(() => /fonts$/.test(document.querySelector('.bd-count').textContent));
+  });
+
   await t.test('previews a font installed on this computer', async () => {
     await tab.evaluate(type, 'input[type=search]', '');
     await tab.evaluate(type, '[aria-label=Availability]', 'installed');
