@@ -1,0 +1,45 @@
+name: Brightdesk Type Preview in a real browser
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-type-preview-browser-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: Preview with Brightdesk-Fonts on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - name: Check out Brightdesk Type Preview
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: Brightdesk-Type-Preview
+          persist-credentials: false
+      - name: Check out Brightdesk Fonts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: conz20/Brightdesk-Fonts
+          path: Brightdesk-Fonts
+          persist-credentials: false
+      - name: Set up Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+          package-manager-cache: false
+      - name: Run the preview against the real font library
+        working-directory: Brightdesk-Type-Preview
+        run: npm run test:browser
