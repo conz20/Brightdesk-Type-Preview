@@ -1,7 +1,7 @@
 # Brightdesk Security Policy
 
 **Repository:** Brightdesk-Type-Preview  
-**Execution model:** Local and offline only  
+**Execution model:** Local and offline first; the only internet use is a font a customer chooses from the Brightdesk-Fonts catalogue  
 **Owner model:** Owner-controlled; repository access requires explicit approval for this repository and task.
 
 ## Supported versions
@@ -22,7 +22,7 @@ No bug bounty or fixed response-time commitment is offered. Use synthetic exampl
 
 This policy covers preview rendering, font loading, file parsing, local assets, browser/window boundaries, dependencies and test fixtures.
 
-- Keep Type Preview local/offline. Do not add hosted previews, remote APIs, analytics, telemetry, uploads or background network requests.
+- Keep Type Preview local-first. Its only internet use is a font a customer picks or downloads from an address in the Brightdesk-Fonts catalogue, checked by size and SHA-256. Do not add hosted previews, remote APIs, analytics, telemetry, uploads or background network requests.
 - Treat fonts, documents and imported preview files as untrusted input.
 - Validate file types, sizes, encoding, paths and embedded references.
 - Do not execute embedded scripts or external content from previewed files.
@@ -42,4 +42,4 @@ A report, issue, pull request, fork or contribution does not grant repository ac
 
 ## Release security
 
-Preview behavior must remain local and offline in all supported packages. Do not claim file-format safety or successful security isolation without tests for the exact parser and preview path.
+Previews of bundled, downloaded and installed fonts must work offline in all supported packages. Do not claim file-format safety or successful security isolation without tests for the exact parser and preview path.
