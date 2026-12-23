@@ -6,11 +6,11 @@ Shared local-first typography preview contracts and font-face resolution for the
 
 The Brightdesk customer portfolio contains exactly these ten products: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace. Brightdesk Office Suite is their shared desktop experience, not an additional product. Do not create new customer products or add Outlook, OneDrive, Teams or other unapproved products. Brightdesk-AI is separate private engineering tooling.
 
-The shared written policy is under review in [Brightdesk Office Suite PR #77](https://github.com/conz20/Brightdesk-suite/pull/77). Keep these repository instructions aligned with that portfolio standard as it is reviewed and adopted.
+The shared written policy is the [Brightdesk Portfolio Charter](https://github.com/conz20/Brightdesk-suite/blob/main/docs/architecture/BRIGHTDESK_PORTFOLIO_CHARTER.md). Keep these repository instructions aligned with it.
 
 ## Approved toolchains and compatibility
 
-Use exactly Node.js **24.22.2 LTS** wherever this repository uses Node.js for development, tests, scripts or CI. Where Electron applications or packaging are actually used, pin Electron **45.2.1** and electron-builder **26.18.0** exactly. Where Cargo or Rust native code is used, pin Rust **1.99.1** as the selected toolchain.
+Use exactly Node.js **26.14.0 LTS** wherever this repository uses Node.js for development, tests, scripts or CI, as `package.json`, `.node-version` and `.nvmrc` record. This repository does not itself depend on Electron, electron-builder or Rust; the applications that use it pin those.
 
 Keep applicable manifests, lockfiles, runtime selector files, development containers, build scripts and CI workflows aligned. Do not add a runtime or build tool merely to make this repository match another repository.
 
@@ -20,7 +20,7 @@ Do not copy older-version code, examples or API instructions into a current impl
 
 Brightdesk is free forever. Do not introduce subscriptions, trials, paid tiers, billing, customer accounts, sign-in, passwords, profiles, activation codes, serial numbers or licence servers.
 
-Do not add telemetry, analytics, advertising, crash reporting, customer-content uploads, cloud storage, cloud synchronisation, hosted collaboration or remote processing of customer documents or text. Internet access in customer product runtimes is limited to official Brightdesk product updates and Brightdesk-controlled language-resource discovery, download and update. Do not add third-party runtime dictionary downloads.
+Do not add telemetry, analytics, advertising, crash reporting, customer-content uploads, cloud storage, cloud synchronisation, hosted collaboration or remote processing of customer documents or text. Internet access in customer product runtimes is limited to official Brightdesk product updates, Brightdesk-controlled language resources, and free fonts a customer chooses from the Brightdesk-Fonts catalogue, as the offline-first contract in each product repository describes. Do not add third-party runtime dictionary downloads.
 
 ## Brand and third-party boundaries
 
@@ -43,4 +43,4 @@ Use original Brightdesk names, code, interface design, icons, SVGs, fonts and ar
 
 Keep this repository renderer-neutral and local-first. It defines shared contracts and font-face resolution; product UI integration, native helper packaging and visual/accessibility acceptance must be verified in each consuming product separately.
 
-Do not make font preview depend on a network service or remote font download. Use only approved, locally available font metadata and assets. Keep exact face, style, weight and axis metadata intact; do not silently substitute an unrelated face or invent font availability. A merged shared contract does not prove that each product has integrated it.
+Everything bundled or downloaded must preview with no internet connection. A font that is not downloaded may load only when a customer picks it or asks for it, only from an address in the Brightdesk-Fonts catalogue, and only after its size and SHA-256 are checked; no other network service or remote font is allowed. Keep exact face, style, weight and axis metadata intact; do not silently substitute an unrelated face or invent font availability. A merged shared contract does not prove that each product has integrated it.
