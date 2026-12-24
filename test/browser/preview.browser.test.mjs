@@ -338,6 +338,12 @@ test('the size box drops down, scrolls and can be typed in', { timeout: 120_000 
   await tab.evaluate(type, '[role=combobox]', '18');
   await tab.press('Enter');
   assert.deepEqual(await tab.evaluate(() => window.sizes), ['72pt', '18pt']);
+  await tab.evaluate(type, '[role=combobox]', '500');
+  await tab.press('Enter');
+  await tab.waitFor(() => document.querySelector('.bd-size-popup .bd-picker-message')?.textContent === 'Choose a size from the list.');
+  assert.deepEqual(await tab.evaluate(() => window.sizes), ['72pt', '18pt'], 'a size that is not listed is not used');
+  await tab.evaluate(type, '[role=combobox]', '2');
+  assert.equal(await tab.evaluate(() => document.querySelector('.bd-size-popup .bd-picker-message').textContent), '', 'typing again clears the message');
   assert.deepEqual(tab.errors, []);
 });
 
