@@ -21,14 +21,14 @@ test('Type Preview routine CI uses read-only permissions and standard PR checks'
   assert.doesNotMatch(workflow, /npm publish|gh release create|git push/);
 });
 
-test('package, lockfile, runtime checker and both workflows use Node.js 26.14.0', () => {
-  assert.equal(packageJson.engines.node, '26.14.0');
-  assert.equal(packageLock.packages[''].engines.node, '26.14.0');
-  assert.ok(runtimeChecker.includes("const required = 'v26.14.0'"));
-  assert.ok(workflow.includes('node-version: "26.14.0"'));
-  assert.ok(workflow.includes('test "$(node --version)" = "v26.14.0"'));
-  assert.ok(coretextWorkflow.includes('node-version: 26.14.0'));
-  assert.ok(coretextWorkflow.includes('Set up Node.js 26.14.0'));
+test('package, lockfile, runtime checker and both workflows use Node.js 26.15.1', () => {
+  assert.equal(packageJson.engines.node, '26.15.1');
+  assert.equal(packageLock.packages[''].engines.node, '26.15.1');
+  assert.ok(runtimeChecker.includes("const required = 'v26.15.1'"));
+  assert.ok(workflow.includes('node-version: "26.15.1"'));
+  assert.ok(workflow.includes('test "$(node --version)" = "v26.15.1"'));
+  assert.ok(coretextWorkflow.includes('node-version: 26.15.1'));
+  assert.ok(coretextWorkflow.includes('Set up Node.js 26.15.1'));
   assert.ok(workflow.includes('actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'));
   assert.ok(workflow.includes('actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce'));
   assert.ok(workflow.includes('persist-credentials: false'));
@@ -49,7 +49,7 @@ test('the macOS Core Text build and acceptance tests are available as a manual-o
   assert.ok(!coretextWorkflow.includes('push:'));
 });
 
-test('native collector matrix builds and exercises all three operating systems on Node.js 26.14.0', () => {
+test('native collector matrix builds and exercises all three operating systems on Node.js 26.15.1', () => {
   assert.ok(nativeCollectorsWorkflow.includes('pull_request:'));
   assert.ok(nativeCollectorsWorkflow.includes('push:'));
   assert.ok(nativeCollectorsWorkflow.includes('workflow_dispatch:'));
@@ -58,7 +58,7 @@ test('native collector matrix builds and exercises all three operating systems o
   assert.ok(nativeCollectorsWorkflow.includes('ubuntu-latest'));
   assert.ok(nativeCollectorsWorkflow.includes('macos-latest'));
   assert.ok(nativeCollectorsWorkflow.includes('windows-latest'));
-  assert.ok(nativeCollectorsWorkflow.includes('node-version: 26.14.0'));
+  assert.ok(nativeCollectorsWorkflow.includes('node-version: 26.15.1'));
   assert.ok(nativeCollectorsWorkflow.includes('npm run verify'));
   assert.ok(nativeCollectorsWorkflow.includes('"package.json"'));
   assert.ok(nativeCollectorsWorkflow.includes('"package-lock.json"'));

@@ -10,7 +10,7 @@ The shared written policy is the [Brightdesk Portfolio Charter](https://github.c
 
 ## Approved toolchains and compatibility
 
-Use exactly Node.js **26.14.0 LTS** wherever this repository uses Node.js for development, tests, scripts or CI, as `package.json`, `.node-version` and `.nvmrc` record. This repository does not itself depend on Electron, electron-builder or Rust; the applications that use it pin those.
+Use exactly Node.js **26.15.1 LTS** wherever this repository uses Node.js for development, tests, scripts or CI, as `package.json`, `.node-version` and `.nvmrc` record. This repository does not itself depend on Electron, electron-builder or Rust; the applications that use it pin those.
 
 Keep applicable manifests, lockfiles, runtime selector files, development containers, build scripts and CI workflows aligned. Do not add a runtime or build tool merely to make this repository match another repository.
 
