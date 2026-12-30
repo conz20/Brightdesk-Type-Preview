@@ -70,3 +70,11 @@ test('native collector matrix builds and exercises all three operating systems o
   assert.ok(nativeCollectorsWorkflow.includes('npm run native:test:windows'));
   assert.doesNotMatch(nativeCollectorsWorkflow, /npm publish|gh release create|git push/);
 });
+
+
+test('routine quality workflow validates every GitHub Actions workflow with pinned actionlint', () => {
+  assert.ok(workflow.includes('Lint GitHub Actions workflows with actionlint 1.7.12'));
+  assert.ok(workflow.includes('actionlint_1.7.12_linux_amd64.tar.gz'));
+  assert.ok(workflow.includes('8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'));
+  assert.ok(workflow.includes('"$RUNNER_TEMP/actionlint/actionlint" .github/workflows/*.yml'));
+});
