@@ -44,7 +44,7 @@ See [Using the font preview in a Brightdesk application](docs/integration.md).
 
 ## Checks
 
-Use **Node.js 26.14.0**.
+Use **Node.js 26.15.1**.
 
 ```sh
 npm ci
